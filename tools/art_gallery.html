@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Full Art Spire · Placement gallery</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --ground: #141317;
+    --panel: #1d1b21;
+    --line: #47434d;
+    --text: #f5f0e9;
+    --quiet: #beb5c2;
+    --gold: #f3cb78;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--ground); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
+  main { width: min(100% - 32px, 1350px); margin: 0 auto; padding: 38px 0 52px; }
+  h1, h2, p { margin: 0; }
+  h1 { font: 500 clamp(2.4rem, 6vw, 4.7rem)/.99 Georgia, serif; letter-spacing: -.05em; }
+  h2 { font: 500 clamp(1.65rem, 4vw, 2.4rem)/1.1 Georgia, serif; }
+  header p { margin-top: 12px; color: var(--quiet); }
+  button, input, select {
+    color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 6px;
+    padding: 8px 11px; min-height: 44px; font: inherit;
+  }
+  button, select { cursor: pointer; }
+  button:hover:not(:disabled) { border-color: var(--gold); }
+  button:disabled { opacity: .55; cursor: default; }
+  button[aria-pressed="true"] { border-color: var(--gold); background: var(--gold); color: var(--ground); }
+  :focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+  .filters {
+    display: flex; flex-wrap: wrap; align-items: end; gap: 12px;
+    border-block: 1px solid var(--line); padding: 15px 0; margin: 24px 0 20px;
+  }
+  .filters label { display: grid; gap: 4px; color: var(--quiet); font-size: .86rem; }
+  .filters :is(input, select) { color: var(--text); font-size: 1rem; width: 100%; }
+  .search { flex: 1 1 220px; max-width: 430px; }
+  #count { color: var(--quiet); font-variant-numeric: tabular-nums; align-self: center; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr)); gap: 20px 14px; }
+  .card { display: grid; align-content: start; text-align: left; gap: 3px; padding: 0 0 4px; min-width: 0; border: 0; background: none; }
+  .card img { width: 100%; display: block; aspect-ratio: 2 / 3; object-fit: cover; background: var(--panel); border-radius: 7px; }
+  .card:hover img { outline: 1px solid var(--gold); }
+  .card strong { margin-top: 3px; font-weight: 650; }
+  .quiet, .card span { color: var(--quiet); font-size: .88rem; }
+  .pager { display: flex; align-items: center; gap: 12px; justify-content: center; margin-top: 24px; }
+  dialog {
+    border: 1px solid var(--line); border-radius: 12px; width: min(920px, 100% - 24px);
+    max-height: 94vh; background: var(--panel); color: var(--text); padding: 0;
+  }
+  dialog::backdrop { background: rgb(10 9 12 / .86); }
+  .detail { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 290px); gap: 20px; padding: 16px; }
+  .detail-info { display: flex; flex-direction: column; gap: 12px; }
+  .detail-info #close { align-self: flex-end; }
+  .viewer { --split: 50%; --x: 0px; --y: 0px; position: relative; align-self: center; overflow: hidden;
+    width: min(100%, 55vh); aspect-ratio: 2 / 3; margin: 0 auto; border-radius: 8px; background: var(--ground);
+  }
+  .viewer img, .band, .divider { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .viewer img { object-fit: fill; pointer-events: none; }
+  .viewer[data-mode="split"] #art-before { clip-path: inset(0 calc(100% - var(--split)) 0 0); }
+  .divider { width: 1px; background: var(--gold); left: var(--split); }
+  .band { top: var(--join); height: auto; border-top: 2px dashed var(--gold); pointer-events: none; }
+  #plate.moving { transform: scale(1.07) translate(calc(-.52 * var(--x)), calc(-.52 * var(--y))); }
+  #subject.moving { transform: scale(1.07) translate(var(--x), var(--y)); }
+  .controls { display: flex; flex-wrap: wrap; gap: 7px; }
+  .band-control, #split-control { display: flex; gap: 8px; align-items: center; }
+  input:is([type="range"], [type="checkbox"]) { accent-color: var(--gold); }
+  input[type="checkbox"] { width: 17px; height: 17px; min-height: 0; }
+  #split { min-width: 0; width: 100%; }
+  @media (max-width: 650px) {
+    main { padding-top: 24px; }
+    .grid { grid-template-columns: repeat(auto-fill, minmax(min(130px, 100%), 1fr)); }
+    .detail { grid-template-columns: 1fr; gap: 12px; }
+    .detail-info { grid-row: 1; }
+    .viewer { width: min(100%, 39vh); }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Full Art Spire</h1>
+    <p>Placement gallery · Original artwork by Mega Crit. Full-art extensions are AI-generated.</p>
+  </header>
+  <div class="filters">
+    <label class="search">Search cards <input id="query" type="search" placeholder="Name, pool, or rank"></label>
+    <label>Batch <select id="batch"></select></label>
+    <label>Pool <select id="pool"></select></label>
+    <output id="count" aria-live="polite"></output>
+  </div>
+  <p id="empty" hidden>No cards match these filters.</p>
+  <div class="grid" id="grid"></div>
+  <nav class="pager" id="pager" aria-label="Gallery pages">
+    <button id="prev-page" type="button">Previous page</button>
+    <span id="page" class="quiet"></span>
+    <button id="next-page" type="button">Next page</button>
+  </nav>
+  <noscript>Enable JavaScript to browse the embedded artwork.</noscript>
+</main>
+<dialog id="detail" aria-labelledby="card-name">
+  <div class="detail">
+    <div class="viewer" id="viewer" data-mode="art">
+      <img id="art-after" alt="">
+      <img id="art-before" alt="" hidden>
+      <img id="plate" alt="" hidden>
+      <img id="subject" alt="" hidden>
+      <span class="divider" id="divider" hidden></span>
+      <span class="band" id="band-marker" hidden></span>
+    </div>
+    <div class="detail-info">
+      <button id="close" type="button" autofocus>Close</button>
+      <h2 id="card-name"></h2>
+      <p class="quiet" id="card-meta"></p>
+      <div id="modes" class="controls" role="group" aria-label="Artwork view">
+        <button type="button" data-mode="art">Full art</button>
+        <button type="button" data-mode="layered">Layered</button>
+        <button type="button" data-mode="before">Before</button>
+        <button type="button" data-mode="split">Split</button>
+      </div>
+      <label id="split-control" hidden>Split position <input id="split" type="range" min="0" max="100" value="50"></label>
+      <label class="band-control"><input id="band" type="checkbox"> Show the paint join</label>
+      <div class="controls">
+        <button id="previous" type="button">Previous card</button>
+        <button id="next" type="button">Next card</button>
+      </div>
+      <p class="quiet">Layered view previews the packaged mask and background. Pointer movement shows approximate depth.</p>
+    </div>
+  </div>
+</dialog>
+<script id="gallery-data" type="application/json"><!-- GALLERY_DATA --></script>
+<script>
+(() => {
+  const byId = id => document.getElementById(id);
+  const data = byId("gallery-data");
+  const batches = JSON.parse(data.textContent);
+  data.remove();
+  const cards = batches.flatMap((batch, index) => batch.cards.map(card => ({...card, batch: String(index)})));
+  const filterBatch = byId("batch");
+  const filterPool = byId("pool");
+  const query = byId("query");
+  const grid = byId("grid");
+  const dialog = byId("detail");
+  const viewer = byId("viewer");
+  const before = byId("art-before");
+  const after = byId("art-after");
+  const plate = byId("plate");
+  const subject = byId("subject");
+  const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  const pageSize = 30;
+  let visible = [];
+  let page = 0;
+  let active = 0;
+  let mode = "art";
+
+  function setImage(element, card, key) {
+    element.src = `data:image/webp;base64,${card[key]}`;
+  }
+
+  filterBatch.add(new Option("All batches", ""));
+  batches.forEach((batch, index) => filterBatch.add(new Option(batch.label, index)));
+  filterBatch.value = String(batches.length - 1);
+  filterPool.add(new Option("All pools", ""));
+  [...new Set(cards.map(card => card.pool))].sort().forEach(pool => filterPool.add(new Option(pool, pool)));
+
+  function renderPage() {
+    const start = page * pageSize;
+    const pages = Math.ceil(visible.length / pageSize);
+    grid.replaceChildren();
+    visible.slice(start, start + pageSize).forEach((card, index) => {
+      const tile = document.createElement("button");
+      tile.type = "button";
+      tile.className = "card";
+      const image = new Image();
+      image.loading = "lazy";
+      image.decoding = "async";
+      image.alt = "";
+      setImage(image, card, "art");
+      const title = document.createElement("strong");
+      title.textContent = card.name;
+      const metadata = document.createElement("span");
+      metadata.textContent = `${card.pool} · #${card.rank}`;
+      tile.append(image, title, metadata);
+      tile.addEventListener("click", () => openCard(start + index));
+      grid.append(tile);
+    });
+    byId("count").textContent = `${visible.length} ${visible.length === 1 ? "card" : "cards"}`;
+    byId("empty").hidden = visible.length > 0;
+    byId("pager").hidden = pages <= 1;
+    byId("page").textContent = `${page + 1} / ${pages}`;
+    byId("prev-page").disabled = page === 0;
+    byId("next-page").disabled = page + 1 >= pages;
+  }
+
+  function applyFilters() {
+    const terms = query.value.toLowerCase().trim().split(/\s+/);
+    visible = cards.filter(card =>
+      (!filterBatch.value || card.batch === filterBatch.value)
+      && (!filterPool.value || card.pool === filterPool.value)
+      && terms.every(term => `${card.name} ${card.pool} #${card.rank}`.toLowerCase().includes(term))
+    );
+    page = 0;
+    renderPage();
+  }
+
+  function changePage(delta) {
+    page += delta;
+    renderPage();
+    window.scrollTo(0, 0);
+    grid.firstElementChild?.focus({preventScroll: true});
+  }
+
+  query.addEventListener("input", applyFilters);
+  filterPool.addEventListener("change", applyFilters);
+  filterBatch.addEventListener("change", applyFilters);
+  byId("prev-page").addEventListener("click", () => changePage(-1));
+  byId("next-page").addEventListener("click", () => changePage(1));
+
+  function updateView() {
+    const card = visible[active];
+    viewer.dataset.mode = mode;
+    after.hidden = mode !== "art" && mode !== "split";
+    before.hidden = mode !== "before" && mode !== "split";
+    plate.hidden = subject.hidden = mode !== "layered";
+    byId("split-control").hidden = byId("divider").hidden = mode !== "split";
+    byId("band-marker").hidden = mode === "before" || !byId("band").checked;
+    if (!after.hidden) setImage(after, card, "art");
+    if (!before.hidden) setImage(before, card, "before");
+    if (!subject.hidden) {
+      setImage(plate, card, "plate");
+      setImage(subject, card, "subject");
+    }
+    for (const button of byId("modes").querySelectorAll("button")) {
+      button.setAttribute("aria-pressed", String(button.dataset.mode === mode));
+    }
+  }
+
+  function openCard(index) {
+    active = index;
+    const card = visible[active];
+    byId("card-name").textContent = card.name;
+    byId("card-meta").textContent = `${card.pool} · #${card.rank} · ${active + 1} of ${visible.length}`;
+    viewer.style.setProperty("--join", `${card.join * 100}%`);
+    byId("previous").disabled = active === 0;
+    byId("next").disabled = active === visible.length - 1;
+    after.alt = `Full art for ${card.name}`;
+    before.alt = `Previous placement for ${card.name}`;
+    subject.alt = `Layered full art for ${card.name}`;
+    updateView();
+    if (!dialog.open) dialog.showModal();
+  }
+
+  function stepCard(delta) {
+    if (active + delta >= 0 && active + delta < visible.length) openCard(active + delta);
+  }
+
+  byId("modes").addEventListener("click", event => {
+    const button = event.target.closest("[data-mode]");
+    if (!button) return;
+    mode = button.dataset.mode;
+    updateView();
+  });
+  byId("band").addEventListener("change", updateView);
+  byId("split").addEventListener("input", event => viewer.style.setProperty("--split", `${event.target.value}%`));
+  byId("previous").addEventListener("click", () => stepCard(-1));
+  byId("next").addEventListener("click", () => stepCard(1));
+  byId("close").addEventListener("click", () => dialog.close());
+  dialog.addEventListener("keydown", event => {
+    if (event.target === byId("split")) return;
+    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      event.preventDefault();
+      stepCard(event.key === "ArrowLeft" ? -1 : 1);
+    }
+  });
+  viewer.addEventListener("pointermove", event => {
+    if (mode !== "layered" || motion.matches || event.pointerType !== "mouse") return;
+    const rect = viewer.getBoundingClientRect();
+    viewer.style.setProperty("--x", `${((event.clientX - rect.left) / rect.width - .5) * 18}px`);
+    viewer.style.setProperty("--y", `${((event.clientY - rect.top) / rect.height - .5) * 18}px`);
+    plate.classList.add("moving");
+    subject.classList.add("moving");
+  });
+  function resetDepth() {
+    plate.classList.remove("moving");
+    subject.classList.remove("moving");
+  }
+  viewer.addEventListener("pointerleave", resetDepth);
+  dialog.addEventListener("close", resetDepth);
+  applyFilters();
+})();
+</script>
+</body>
+</html>

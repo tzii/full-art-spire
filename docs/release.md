@@ -84,6 +84,21 @@ python tools/validate_pack.py --mod-folder dist/<version>/full_art_spire
 Done by a person on a real install. Only then may release notes claim in-game
 QA.
 
+For a placement batch, export an offline artwork gallery before checking the
+game. The exporter checks the packaged textures against the accepted review
+hashes. Each batch directory supplies `selection.json` and
+`review-decisions.json`. Repeat `--reviewed-batch` to include multiple batches
+in the same file.
+
+```bash
+python tools/build_art_gallery.py --mod-folder <reviewed mod folder> \
+  --before-mod-folder <mod folder before placement edits> \
+  --reviewed-batch <batch directory> --output dist/placement-gallery.html
+```
+
+Copy the HTML file to the review device and open it in a browser. It embeds all
+images. The layered preview approximates depth for visual inspection.
+
 1. Back up `mods/`. Copy `full_art_spire/` in; BaseLib must be installed.
 2. **With the old mod still installed:** the main menu shows the Full Art
    Spire warning, cards look as with 0.3.x, and there is no Full Art Spire
