@@ -40,6 +40,7 @@ internal static class SettingsText
         Section("FinishesSection", "Finishes");
         Section("FinishStrengthSection", "Finish strength by screen");
         Section("MotionSection", "Motion");
+        Section("HandLayoutSection", "Hand layout");
         Section(AdvancedSection, "Advanced");
 
         Option(nameof(FullArtModConfig.EnableLayeredCards), "Depth layers",
@@ -96,6 +97,10 @@ internal static class SettingsText
             + "they still read, unless this is 0%.");
         Option(nameof(FullArtModConfig.FocusedMotion), "Finish motion up close",
             "How much finishes move on cards in your hand, in rewards and when hovered or inspected.");
+
+        Option(nameof(FullArtModConfig.HandRaise), "Raise hand",
+            "Lifts the cards resting in your hand during combat, so more of their art shows. The card you hover is "
+            + "unchanged. Higher values cover more of the battlefield. 0 keeps the game's layout.");
 
         Option(nameof(FullArtModConfig.BackgroundTextureLoading), "Load art in the background",
             "Loads card art without pausing the game, so screens full of cards open smoothly. The game's own art shows "

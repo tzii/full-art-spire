@@ -98,6 +98,11 @@ public class FullArtModConfig : SimpleModConfig
     [ConfigSlider(0, 1, 0.05, Format = "{0:P0}")]
     public static float FocusedMotion { get; set; } = 1f;
 
+    // Pixels the resting hand rises in combat; 0 keeps the game's layout.
+    [ConfigSection("HandLayoutSection")]
+    [ConfigSlider(0, HandLayout.MaxRaise, 10, Format = "{0:F0} px")]
+    public static int HandRaise { get; set; } = 0;
+
     // Advanced: built by hand in a section that starts collapsed (SetupConfigUI).
 
     // Decode card art off the main thread; the native portrait shows until it is ready.

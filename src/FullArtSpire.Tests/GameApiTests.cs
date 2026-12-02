@@ -50,6 +50,15 @@ internal static class GameApiTests
             new[] { typeof(Func<CardModel, bool>), typeof(List<SortingOrders>) }) is not null,
             "NCardLibraryGrid.FilterCards(predicate, sorting) Harmony target must exist");
 
+        // HandLayout raises every resting slot through this one table lookup.
+        Require(typeof(HandPosHelper).GetMethod("GetPosition", BindingFlags.Public | BindingFlags.Static,
+                new[] { typeof(int), typeof(int) })?.ReturnType == typeof(Vector2),
+            "HandPosHelper.GetPosition(int, int) must remain a static Vector2 lookup");
+        Require(UniqueMethod(typeof(MegaCrit.Sts2.Core.Nodes.Combat.NPlayerHand), "RefreshLayout").GetParameters().Length == 0,
+            "NPlayerHand.RefreshLayout must stay parameterless for live hand raising");
+        Require(FullArtSpire.HandLayout.RaiseFor(-20) == 0f, "hand raise never lowers the hand");
+        Require(FullArtSpire.HandLayout.RaiseFor(400) == FullArtSpire.HandLayout.MaxRaise, "hand raise is capped");
+
         string assembly = typeof(NCard).Assembly.Location;
         using var stream = File.OpenRead(assembly);
         Console.WriteLine($"Game render API contracts passed: {assembly}, sha256={Convert.ToHexStringLower(SHA256.HashData(stream))}");

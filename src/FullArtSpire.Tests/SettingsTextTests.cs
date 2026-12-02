@@ -16,7 +16,7 @@ internal static class SettingsTextTests
         "SubjectPop", "EnableEffects", "FinishAssignment", "SingleFinish", "FinishSeed", "RareFirstEffects",
         "LayerSubjectFinishes", "EffectIntensity", "GridIntensity", "HandIntensity", "FocusedIntensity",
         "RewardIntensity", "ReducedMotion", "EffectFollowPointer", "GridMotion", "FocusedMotion",
-        "BackgroundTextureLoading", "GpuCompressedTextures", "EnableCardReports",
+        "HandRaise", "BackgroundTextureLoading", "GpuCompressedTextures", "EnableCardReports",
     };
 
     internal static void Run()

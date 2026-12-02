@@ -90,7 +90,11 @@ skips effects inside known external viewports.
 
 All user settings are BaseLib `SimpleModConfig` properties in
 `FullArtModConfig` (layers, depth, parallax, effects, finish assignment,
-Reduced Motion, background loading, GPU textures, card reports). Properties are
+Reduced Motion, hand raise, background loading, GPU textures, card reports).
+`HandLayout` applies the hand raise with a postfix on
+`HandPosHelper.GetPosition`, the game's table of resting hand slots; the hovered
+card keeps its own placement, and a change relays out the hand on screen.
+Properties are
 declared in page order; `[ConfigSection]` starts each group and
 `[ConfigVisibleIf]` hides options the current choices make moot. Saved values
 are keyed by property name, so names never change.

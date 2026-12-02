@@ -85,6 +85,7 @@ public static class MainFile
         }
 
         EffectOverlayManager.RefreshTrackedCards();
+        HandLayout.ApplySetting();
     }
 
     // Both mods patch the same cards. While the old one is installed and enabled,
