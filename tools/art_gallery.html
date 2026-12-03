@@ -50,10 +50,16 @@
     border: 1px solid var(--line); border-radius: 12px; width: min(920px, 100% - 24px);
     max-height: 94vh; background: var(--panel); color: var(--text); padding: 0;
   }
+  dialog[data-comparing="true"] { width: min(1190px, 100% - 24px); }
   dialog::backdrop { background: rgb(10 9 12 / .86); }
   .detail { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 290px); gap: 20px; padding: 16px; }
   .detail-info { display: flex; flex-direction: column; gap: 12px; }
   .detail-info #close { align-self: flex-end; }
+  .artwork { align-self: center; min-width: 0; }
+  dialog[data-comparing="true"] .artwork { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: center; }
+  .artwork figure { margin: 0; min-width: 0; }
+  .artwork figcaption { margin-top: 6px; color: var(--quiet); font-size: .88rem; text-align: center; }
+  #original-panel img { width: 100%; height: auto; display: block; border-radius: 8px; }
   .viewer { --split: 50%; --x: 0px; --y: 0px; position: relative; align-self: center; overflow: hidden;
     width: min(100%, 55vh); aspect-ratio: 2 / 3; margin: 0 auto; border-radius: 8px; background: var(--ground);
   }
@@ -76,6 +82,9 @@
     .detail-info { grid-row: 1; }
     .viewer { width: min(100%, 39vh); }
   }
+  @media (max-width: 480px) {
+    dialog[data-comparing="true"] .artwork { grid-template-columns: minmax(0, 1fr); }
+  }
 </style>
 </head>
 <body>
@@ -88,6 +97,10 @@
     <label class="search">Search cards <input id="query" type="search" placeholder="Name, pool, or rank"></label>
     <label>Batch <select id="batch"></select></label>
     <label>Pool <select id="pool"></select></label>
+    <label>Order <select id="order">
+      <option value="rank">Placement rank</option>
+      <option value="modified">Modified first</option>
+    </select></label>
     <output id="count" aria-live="polite"></output>
   </div>
   <p id="empty" hidden>No cards match these filters.</p>
@@ -101,13 +114,22 @@
 </main>
 <dialog id="detail" aria-labelledby="card-name">
   <div class="detail">
-    <div class="viewer" id="viewer" data-mode="art">
-      <img id="art-after" alt="">
-      <img id="art-before" alt="" hidden>
-      <img id="plate" alt="" hidden>
-      <img id="subject" alt="" hidden>
-      <span class="divider" id="divider" hidden></span>
-      <span class="band" id="band-marker" hidden></span>
+    <div class="artwork">
+      <figure id="original-panel" hidden>
+        <img id="art-original" alt="">
+        <figcaption>Mega Crit original</figcaption>
+      </figure>
+      <figure>
+        <div class="viewer" id="viewer" data-mode="art">
+          <img id="art-after" alt="">
+          <img id="art-before" alt="" hidden>
+          <img id="plate" alt="" hidden>
+          <img id="subject" alt="" hidden>
+          <span class="divider" id="divider" hidden></span>
+          <span class="band" id="band-marker" hidden></span>
+        </div>
+        <figcaption id="placement-caption" hidden>Updated full art</figcaption>
+      </figure>
     </div>
     <div class="detail-info">
       <button id="close" type="button" autofocus>Close</button>
@@ -118,6 +140,7 @@
         <button type="button" data-mode="layered">Layered</button>
         <button type="button" data-mode="before">Before</button>
         <button type="button" data-mode="split">Split</button>
+        <button type="button" id="compare-original" data-mode="original" hidden>Compare original</button>
       </div>
       <label id="split-control" hidden>Split position <input id="split" type="range" min="0" max="100" value="50"></label>
       <label class="band-control"><input id="band" type="checkbox"> Show the paint join</label>
@@ -139,10 +162,12 @@
   const cards = batches.flatMap((batch, index) => batch.cards.map(card => ({...card, batch: String(index)})));
   const filterBatch = byId("batch");
   const filterPool = byId("pool");
+  const order = byId("order");
   const query = byId("query");
   const grid = byId("grid");
   const dialog = byId("detail");
   const viewer = byId("viewer");
+  const original = byId("art-original");
   const before = byId("art-before");
   const after = byId("art-after");
   const plate = byId("plate");
@@ -180,7 +205,7 @@
       const title = document.createElement("strong");
       title.textContent = card.name;
       const metadata = document.createElement("span");
-      metadata.textContent = `${card.pool} · #${card.rank}`;
+      metadata.textContent = `${card.pool} · #${card.rank}${card.modified ? " · Modified" : ""}`;
       tile.append(image, title, metadata);
       tile.addEventListener("click", () => openCard(start + index));
       grid.append(tile);
@@ -200,6 +225,9 @@
       && (!filterPool.value || card.pool === filterPool.value)
       && terms.every(term => `${card.name} ${card.pool} #${card.rank}`.toLowerCase().includes(term))
     );
+    if (order.value === "modified") {
+      visible.sort((a, b) => Number(Boolean(b.modified)) - Number(Boolean(a.modified)));
+    }
     page = 0;
     renderPage();
   }
@@ -214,19 +242,26 @@
   query.addEventListener("input", applyFilters);
   filterPool.addEventListener("change", applyFilters);
   filterBatch.addEventListener("change", applyFilters);
+  order.addEventListener("change", applyFilters);
   byId("prev-page").addEventListener("click", () => changePage(-1));
   byId("next-page").addEventListener("click", () => changePage(1));
 
   function updateView() {
     const card = visible[active];
+    if (mode === "original" && !card.original) mode = "art";
+    const comparing = mode === "original";
+    dialog.dataset.comparing = String(comparing);
     viewer.dataset.mode = mode;
-    after.hidden = mode !== "art" && mode !== "split";
+    after.hidden = mode !== "art" && mode !== "split" && !comparing;
     before.hidden = mode !== "before" && mode !== "split";
     plate.hidden = subject.hidden = mode !== "layered";
+    byId("compare-original").hidden = !card.original;
+    byId("original-panel").hidden = byId("placement-caption").hidden = !comparing;
     byId("split-control").hidden = byId("divider").hidden = mode !== "split";
     byId("band-marker").hidden = mode === "before" || !byId("band").checked;
     if (!after.hidden) setImage(after, card, "art");
     if (!before.hidden) setImage(before, card, "before");
+    if (comparing) setImage(original, card, "original");
     if (!subject.hidden) {
       setImage(plate, card, "plate");
       setImage(subject, card, "subject");
@@ -246,6 +281,7 @@
     byId("next").disabled = active === visible.length - 1;
     after.alt = `Full art for ${card.name}`;
     before.alt = `Previous placement for ${card.name}`;
+    original.alt = `Mega Crit's original artwork for ${card.name}`;
     subject.alt = `Layered full art for ${card.name}`;
     updateView();
     if (!dialog.open) dialog.showModal();

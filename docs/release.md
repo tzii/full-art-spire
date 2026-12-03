@@ -99,6 +99,34 @@ python tools/build_art_gallery.py --mod-folder <reviewed mod folder> \
 Copy the HTML file to the review device and open it in a browser. It embeds all
 images. The layered preview approximates depth for visual inspection.
 
+For private review, a batch's `reference-guide` can supply original game
+portraits. The exporter checks each portrait against its recorded hash before
+embedding it. Open a card and select **Compare original** to see Mega Crit's
+portrait alongside the updated full art. For a revised batch that uses an
+earlier reference guide, pass `--original-reference-batch <earlier batch directory>`.
+
+For a follow-up gallery, pass `--modified-rank <rank>` once per card revised
+since the prior review, including edits to the mask or rear plate. Select
+**Order → Modified first** to bring those cards to the front of the current
+batch, pool, and search results. Select **All batches** to review across batches.
+
+### Placement and parallax review
+
+- Start with Mega Crit's original in-game portrait. Identify the main subject
+  or action and its important details before choosing a placement shift.
+- Check the composition with the full card UI. Keep the focal subject readable
+  above the text and away from the top crop. Reduce or skip the planned shift
+  when it would hide a key detail or weaken the composition.
+- Put the focal subject on the foreground parallax layer when the illustration
+  supports it. A large shape near the viewer can stay on the rear layer when
+  it frames the subject. On Deathbringer, isolate the Necrobinder and scythe
+  and keep the surrounding monsters on the rear plate.
+- Inspect the layered composite at rest and in motion. At the paint join,
+  follow limb articulation and character overlaps from the source portrait.
+  Check for seams, clipped silhouettes, and duplicate shapes on the rear plate.
+
+### In-game checks
+
 1. Back up `mods/`. Copy `full_art_spire/` in; BaseLib must be installed.
 2. **With the old mod still installed:** the main menu shows the Full Art
    Spire warning, cards look as with 0.3.x, and there is no Full Art Spire

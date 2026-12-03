@@ -26,6 +26,9 @@ gameplay, balance or card-data changes.
 - Do not install into the game folder or launch the game unless asked.
 - Do not claim in-game QA unless a human or local game session performed it.
 - Always credit Mega Crit; keep docs honest about preview quality.
+- Frame each card around the focal subject or action in Mega Crit's original
+  portrait. Use that focal subject to guide parallax masking and check it in the
+  layered preview with the card UI. See `docs/release.md`.
 - Commit/push only when asked. Preserve uncommitted work.
 
 ## Commands

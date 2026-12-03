@@ -1,8 +1,9 @@
 """Export an offline gallery from packaged, reviewed placement batches.
 
-Requires Pillow. Provide the original mod folder and one or more batch
+Requires Pillow. Provide the pre-placement mod folder and one or more batch
 directories containing selection.json and review-decisions.json, in display
-order. The last batch opens by default.
+order. The last batch opens by default. A reference guide supplies verified
+original game portraits for comparison.
 """
 from __future__ import annotations
 
@@ -21,6 +22,7 @@ from validate_pack import GpuIndex, read_gpu_index, resolve_under, sha256_file
 KINDS = ("art", "plate", "mask")
 PREVIEW_SIZE = (600, 900)
 TEMPLATE = Path(__file__).with_name("art_gallery.html")
+OriginalPortrait = tuple[Path, str]
 
 
 def load_json(path: Path):
@@ -49,7 +51,40 @@ def preview_bytes(image: Image.Image) -> str:
     return base64.b64encode(buffer.getbuffer()).decode("ascii")
 
 
-def gallery_card(mod_root: Path, before_root: Path, gpu: GpuIndex, entry: dict, decision: dict) -> dict:
+def original_portraits(batches: list[Path]) -> dict[str, OriginalPortrait]:
+    portraits = {}
+    for batch in batches:
+        guide = batch / "reference-guide"
+        bindings_path = guide / "source-bindings.json"
+        if not bindings_path.is_file():
+            continue
+        bindings = load_json(bindings_path)
+        for entry in load_json(batch / "selection.json"):
+            key = entry["key"]
+            if key not in bindings:
+                continue
+            path = resolve_under(guide, f'images/{entry["folder"]}/game-portrait.png')
+            if path is None:
+                raise ValueError(f"Original portrait for {key} is outside the reference guide")
+            digest = bindings[key]["original_sha256"].lower()
+            previous = portraits.setdefault(key, (path, digest))
+            if previous[1] != digest:
+                raise ValueError(f"Conflicting original portraits for {key}")
+    return portraits
+
+
+def original_preview(portrait: OriginalPortrait) -> str:
+    path, expected_hash = portrait
+    if sha256_file(path) != expected_hash:
+        raise ValueError(f"Original portrait {path} differs from its reference binding")
+    with Image.open(path) as source:
+        return preview_bytes(source.convert("RGBA"))
+
+
+def gallery_card(
+    mod_root: Path, before_root: Path, gpu: GpuIndex, entry: dict, decision: dict,
+    original: OriginalPortrait | None = None,
+) -> dict:
     paths = {kind: texture_path(mod_root, entry[kind]) for kind in KINDS}
     for kind, path in paths.items():
         if sha256_file(path) != decision["output_sha256"][kind]:
@@ -67,7 +102,7 @@ def gallery_card(mod_root: Path, before_root: Path, gpu: GpuIndex, entry: dict, 
     join = (art.height - round(art.height * entry["shift"])) / art.height
     cutout = art.copy()
     cutout.putalpha(mask)
-    return {
+    card = {
         "name": entry["display_name"],
         "pool": entry["key"].partition("|")[0].removesuffix(".pack").replace("_", " ").title(),
         "rank": entry["rank"],
@@ -77,16 +112,33 @@ def gallery_card(mod_root: Path, before_root: Path, gpu: GpuIndex, entry: dict, 
         "plate": preview_bytes(plate),
         "subject": preview_bytes(cutout),
     }
+    if original is not None:
+        card["original"] = original_preview(original)
+    return card
 
 
-def export_gallery(output: Path, mod_root: Path, before_root: Path, batches: list[Path]) -> int:
+def write_gallery(output: Path, groups: list[dict]) -> None:
+    # Prevent any card display name from ending the script element.
+    data = json.dumps(groups, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
+    html = TEMPLATE.read_text(encoding="utf-8").replace("<!-- GALLERY_DATA -->", data)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(html, encoding="utf-8")
+
+
+def export_gallery(
+    output: Path, mod_root: Path, before_root: Path, batches: list[Path],
+    modified_ranks: frozenset[int] = frozenset(),
+    reference_batches: tuple[Path, ...] = (),
+) -> int:
     issues: list[str] = []
     gpu = read_gpu_index(before_root, issues, [])
     if issues:
         raise ValueError("; ".join(issues))
 
+    originals = original_portraits([*batches, *reference_batches])
     groups = []
     seen = set()
+    marked = set()
     for batch in batches:
         decisions = load_json(batch / "review-decisions.json")
         cards = []
@@ -97,7 +149,13 @@ def export_gallery(output: Path, mod_root: Path, before_root: Path, batches: lis
                 continue
             if key in seen:
                 raise ValueError(f"Duplicate reviewed card {key}")
-            cards.append(gallery_card(mod_root, before_root, gpu, entry, decision))
+            card = gallery_card(mod_root, before_root, gpu, entry, decision, originals.get(key))
+            if card["rank"] in modified_ranks:
+                if card["rank"] in marked:
+                    raise ValueError(f'Modified rank {card["rank"]} matches multiple reviewed cards')
+                card["modified"] = True
+                marked.add(card["rank"])
+            cards.append(card)
             seen.add(key)
         if not cards:
             raise ValueError(f"No reviewed cards in {batch}")
@@ -105,11 +163,11 @@ def export_gallery(output: Path, mod_root: Path, before_root: Path, batches: lis
         groups.append({"label": f'Ranks {cards[0]["rank"]}–{cards[-1]["rank"]}', "cards": cards})
         print(f'{groups[-1]["label"]} | {len(cards)} cards embedded', flush=True)
 
-    # Prevent any card display name from ending the script element.
-    data = json.dumps(groups, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
-    html = TEMPLATE.read_text(encoding="utf-8").replace("<!-- GALLERY_DATA -->", data)
-    output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(html, encoding="utf-8")
+    missing = modified_ranks - marked
+    if missing:
+        raise ValueError(f"No reviewed cards match modified ranks {sorted(missing)}")
+
+    write_gallery(output, groups)
     return len(seen)
 
 
@@ -118,10 +176,17 @@ def main() -> int:
     parser.add_argument("--mod-folder", required=True, type=Path, help="Mod build containing the reviewed bands")
     parser.add_argument("--before-mod-folder", required=True, type=Path, help="Mod build before placement edits")
     parser.add_argument("--reviewed-batch", required=True, action="append", type=Path)
+    parser.add_argument("--original-reference-batch", action="append", type=Path, default=[],
+                        help="Use original portraits from an earlier batch's reference guide. Repeat as needed.")
+    parser.add_argument("--modified-rank", action="append", type=int, default=[],
+                        help="Mark a rank revised since the previous review. Repeat for each revised card.")
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
     try:
-        count = export_gallery(args.output, args.mod_folder, args.before_mod_folder, args.reviewed_batch)
+        count = export_gallery(
+            args.output, args.mod_folder, args.before_mod_folder, args.reviewed_batch,
+            frozenset(args.modified_rank), tuple(args.original_reference_batch),
+        )
     except (OSError, KeyError, ValueError) as error:
         print(f"Gallery export failed: {error}", file=sys.stderr)
         return 1
