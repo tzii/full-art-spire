@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.0.0
+
+- 719 full-art cards across 13 packs, including all cards of the v0.113.1–v0.114.0 public beta.
+- Reworked placement and layering on 483 cards, with targeted repairs to Dowsing's rear plate and Amnesia's foreground mask.
+- Hold V while inspecting a full-art card to hide its frame and text, and release to restore them.
+- Toggle all full art with one setting while retaining individual pack choices.
+- Optional upgraded-card sheen and glints in Rarity Showcase.
+- Classic title banner is optional and off by default. Raise hand supports 0–100 px and applies live, including Restore defaults.
+- Regenerated GPU texture variants with the existing quality checks and lossless PNG fallbacks.
+- In-game verification of this release is pending.
+
 ## 0.4.1 - every beta card
 
 - Full art with depth layers for the 50 new cards of the v0.113.1 public beta that kept their original art in 0.4.0 (the 22 tarot cards, Amnesia, Joy and The Shot, five event cards, and the new cards of every character plus colorless and status), plus the two Fool cards added in v0.114.0 (Twin Shot and Optimism). Every card of the main game and the v0.113.1–v0.114.0 public beta now has full art.

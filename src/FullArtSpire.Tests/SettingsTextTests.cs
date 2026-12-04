@@ -12,11 +12,11 @@ internal static class SettingsTextTests
     // Saved settings are keyed by these names; renaming one resets it for players.
     private static readonly string[] SavedNames =
     {
-        "DisabledPacks", "LegacyPackSelectionImported", "EnableLayeredCards", "LayerDepth", "PortraitParallax",
+        "EnableFullArt", "DisabledPacks", "LegacyPackSelectionImported", "EnableLayeredCards", "LayerDepth", "PortraitParallax",
         "SubjectPop", "EnableEffects", "FinishAssignment", "SingleFinish", "FinishSeed", "RareFirstEffects",
         "LayerSubjectFinishes", "EffectIntensity", "GridIntensity", "HandIntensity", "FocusedIntensity",
         "RewardIntensity", "ReducedMotion", "EffectFollowPointer", "GridMotion", "FocusedMotion",
-        "HandRaise", "BackgroundTextureLoading", "GpuCompressedTextures", "EnableCardReports",
+        "ClassicTitleBanner", "CleanArtView", "UpgradeFinishBoost", "HandRaise", "BackgroundTextureLoading", "GpuCompressedTextures", "EnableCardReports",
     };
 
     internal static void Run()
@@ -32,7 +32,8 @@ internal static class SettingsTextTests
         foreach (PropertyInfo property in settings)
         {
             bool hidden = property.GetCustomAttribute<ConfigHideInUI>() is not null;
-            if (hidden && !FullArtModConfig.AdvancedSettings.Contains(property.Name)) continue;
+            if (hidden && property.Name != nameof(FullArtModConfig.EnableFullArt)
+                && !FullArtModConfig.AdvancedSettings.Contains(property.Name)) continue;
             string key = SettingsText.Key(property.Name);
             Require(SettingsText.Entries.ContainsKey(key + ".title"), $"{property.Name} has a label");
             Require(SettingsText.Entries.ContainsKey(key + ".hover.desc"), $"{property.Name} has a hover tip");

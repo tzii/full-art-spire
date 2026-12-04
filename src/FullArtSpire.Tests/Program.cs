@@ -75,6 +75,10 @@ try
     Equal(EffectSurface.Foil, EffectFinishSelector.Select(EffectSurface.Holo, FinishAssignment.RarityShowcase, TrialFinish.Holo, "Rare", "card", 0), "showcase rares get gold foil");
     Equal(EffectSurface.Prismatic, EffectFinishSelector.Select(EffectSurface.Foil, FinishAssignment.RarityShowcase, TrialFinish.Foil, "Ancient", "card", 0), "showcase ancients get prismatic");
     Equal(EffectSurface.None, EffectFinishSelector.Select(EffectSurface.None, FinishAssignment.RarityShowcase, TrialFinish.Foil, "Ancient", "card", 0), "showcase cannot enable art without a finish mask");
+    ShowcaseTier commonUpgrade = RarityShowcase.BoostUpgrade(RarityShowcase.For("Common"));
+    Near(0.55f * 1.12f, commonUpgrade.Strength, 0.0001f, "upgraded common has stronger sheen");
+    Near(0.08f, commonUpgrade.Sparkle, 0.0001f, "upgraded common gains a subtle glint");
+    Equal(1f, RarityShowcase.BoostUpgrade(RarityShowcase.For("Ancient")).Strength, "upgrade boost is capped");
     string[] ladder = { "Basic", "Common", "Uncommon", "Rare", "Ancient" };
     for (int step = 1; step < ladder.Length; step++)
     {

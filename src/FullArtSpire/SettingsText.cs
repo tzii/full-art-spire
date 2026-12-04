@@ -40,8 +40,12 @@ internal static class SettingsText
         Section("FinishesSection", "Finishes");
         Section("FinishStrengthSection", "Finish strength by screen");
         Section("MotionSection", "Motion");
+        Section("CardFrameSection", "Card frame");
         Section("HandLayoutSection", "Hand layout");
         Section(AdvancedSection, "Advanced");
+
+        Option(nameof(FullArtModConfig.EnableFullArt), "Enable full art",
+            "Switch all full-art cards off or on at once. Your individual pack choices are remembered. Changes apply right away.");
 
         Option(nameof(FullArtModConfig.EnableLayeredCards), "Depth layers",
             "Cards with a depth layer show the character in front of a separate background, which shifts as you move "
@@ -67,6 +71,8 @@ internal static class SettingsText
             + "[b]One finish for all[/b]: pick it below.");
         Option(nameof(FullArtModConfig.SingleFinish), "Finish for every card",
             "The finish every card gets with the style One finish for all.");
+        Option(nameof(FullArtModConfig.UpgradeFinishBoost), "Upgraded card shine",
+            "Gives upgraded cards a slightly stronger sheen and glints in Rarity showcase.");
         Option(nameof(FullArtModConfig.FinishSeed), "Shuffle number",
             "Change this number to deal the random finishes out differently. The same number always gives the same cards "
             + "the same finishes.");
@@ -98,9 +104,16 @@ internal static class SettingsText
         Option(nameof(FullArtModConfig.FocusedMotion), "Finish motion up close",
             "How much finishes move on cards in your hand, in rewards and when hovered or inspected.");
 
+        Option(nameof(FullArtModConfig.ClassicTitleBanner), "Classic title banner",
+            "Uses the game's standard title banner without the flame ornament on top, tinted by each card's real "
+            + "rarity. Full art, depth and finishes stay on, and real Ancient cards keep their Ancient banner. "
+            + "Changes apply right away.");
+
         Option(nameof(FullArtModConfig.HandRaise), "Raise hand",
             "Lifts the cards resting in your hand during combat, so more of their art shows. The card you hover is "
             + "unchanged. Higher values cover more of the battlefield. 0 keeps the game's layout.");
+        Option(nameof(FullArtModConfig.CleanArtView), "Clean art view",
+            "Hold V while inspecting a full-art card to hide its text, costs and frame. Release V to restore them.");
 
         Option(nameof(FullArtModConfig.BackgroundTextureLoading), "Load art in the background",
             "Loads card art without pausing the game, so screens full of cards open smoothly. The game's own art shows "

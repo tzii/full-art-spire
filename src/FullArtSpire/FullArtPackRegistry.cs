@@ -24,9 +24,11 @@ internal static class FullArtPackRegistry
 
     internal static string ModDirectory { get; private set; } = "";
 
-    // Bumped whenever pack switches change the card table, so card nodes shown
-    // under an older table know to reload (LiveCardRefresh).
+    // Bumped whenever pack switches or frame settings change, so card nodes shown
+    // under an older state know to reload (LiveCardRefresh).
     internal static int Generation { get; private set; }
+
+    internal static void BumpGeneration() => Generation++;
 
     private static bool _loaded;
     private static string _appliedSwitches = "";
@@ -56,7 +58,7 @@ internal static class FullArtPackRegistry
         foreach (string warning in discovery.Warnings) GD.PushWarning($"[{ModId}] {warning}");
         Packs = discovery.Packs;
 
-        ISet<string> disabled = FullArtModConfig.DisabledPackIds();
+        ISet<string> disabled = FullArtModConfig.EffectiveDisabledPackIds(discovery.Packs);
         PackLoadPlan plan = Plan(ModDirectory, discovery.Packs, disabled);
         foreach (string line in plan.Overrides) GD.Print($"[{ModId}] {line}");
 
@@ -82,7 +84,7 @@ internal static class FullArtPackRegistry
     internal static bool ApplySwitches()
     {
         if (!_loaded) return false;
-        ISet<string> disabled = FullArtModConfig.DisabledPackIds();
+        ISet<string> disabled = FullArtModConfig.EffectiveDisabledPackIds(Packs);
         if (FullArtModConfig.FormatPackIds(disabled) == _appliedSwitches) return false;
 
         Publish(Plan(ModDirectory, Packs, disabled), disabled);

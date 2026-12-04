@@ -65,10 +65,15 @@ Fixed names (mod id, cfg and settings file names, user-data folder, and their
 ## Card hooks — `CardVisualPatches`
 
 Harmony patches on the game's `NCard` (`UpdateVisuals`, `_EnterTree`, `Reload`,
-`OnFreedToPool`) and on `CardModel.Rarity`. The card id is always
-`Model.GetType().FullName`, so any card built on `CardModel`, including modded
-ones, reaches the same code path. The rarity getter is briefly spoofed during
-reloads and library filtering so mapped cards use the full-art frame.
+`OnFreedToPool`) and on `CardModel.Rarity` and `CardModel.AncientTextBg` (so
+spoofed Quest cards use the Skill text backing instead of the game's placeholder
+sprite). The card id is always `Model.GetType().FullName`, so any card built on
+`CardModel`, including modded ones, reaches the same code path. The rarity
+getter is briefly spoofed during reloads and library filtering so mapped cards
+use the full-art frame. When **Classic title banner** is enabled,
+`ClassicBannerPatch` hides the Ancient top banner (and its flame ornament) on
+non-Ancient mapped cards and shows the standard rarity-tinted banner and type
+plaque while keeping the full-art portrait, border, depth layers and finishes.
 
 `PortraitResolver` finds the portrait `TextureRect` (normal or ancient) and
 skips effects inside known external viewports.
@@ -90,10 +95,14 @@ skips effects inside known external viewports.
 
 All user settings are BaseLib `SimpleModConfig` properties in
 `FullArtModConfig` (layers, depth, parallax, effects, finish assignment,
-Reduced Motion, hand raise, background loading, GPU textures, card reports).
+Reduced Motion, classic title banner, hand raise, background loading, GPU
+textures, card reports).
 `HandLayout` applies the hand raise with a postfix on
 `HandPosHelper.GetPosition`, the game's table of resting hand slots; the hovered
 card keeps its own placement, and a change relays out the hand on screen.
+Toggling `ClassicTitleBanner` bumps `FullArtPackRegistry.Generation` so
+`LiveCardRefresh` reloads live cards immediately and pooled cards when next
+shown.
 Properties are
 declared in page order; `[ConfigSection]` starts each group and
 `[ConfigVisibleIf]` hides options the current choices make moot. Saved values

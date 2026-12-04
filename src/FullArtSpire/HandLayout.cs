@@ -9,17 +9,23 @@ namespace FullArtSpire;
 // Raises the resting hand so more of each card's art shows above the screen
 // edge. Every resting slot comes from HandPosHelper.GetPosition (NPlayerHand
 // .RefreshLayout and NHandCardHolder.SetDefaultTargets). The hovered card is
-// placed by its own height and stays where the game puts it.
-[HarmonyPatch(typeof(HandPosHelper), nameof(HandPosHelper.GetPosition))]
+// placed by its own height (-209 on center cards vs -50 resting), so MaxRaise
+// leaves clear room for the hover pop.
+[HarmonyPatch(typeof(HandPosHelper), nameof(HandPosHelper.GetPosition), new[] { typeof(int), typeof(int) })]
 internal static class HandLayout
 {
-    internal const int MaxRaise = 150;
+    internal const int MaxRaise = 100;
 
     private static readonly MethodInfo? RefreshLayoutMethod = AccessTools.Method(typeof(NPlayerHand), "RefreshLayout");
-    private static int _appliedRaise;
+    private static int? _appliedRaise;
     private static bool _warned;
 
     internal static float RaiseFor(int setting) => Math.Clamp(setting, 0, MaxRaise);
+
+    internal static bool NeedsRelayout(int? applied, int current) => applied != current;
+
+    internal static void SyncSetting()
+        => _appliedRaise = (int)RaiseFor(FullArtModConfig.HandRaise);
 
     [HarmonyPostfix]
     private static void GetPositionPostfix(ref Vector2 __result)
@@ -29,13 +35,16 @@ internal static class HandLayout
     internal static void ApplySetting()
     {
         int raise = (int)RaiseFor(FullArtModConfig.HandRaise);
-        if (raise == _appliedRaise) return;
-        _appliedRaise = raise;
+        if (!NeedsRelayout(_appliedRaise, raise)) return;
         if (RefreshLayoutMethod is null || NPlayerHand.Instance is not { } hand || !GodotObject.IsInstanceValid(hand))
+        {
+            _appliedRaise = raise;
             return;
+        }
         try
         {
             RefreshLayoutMethod.Invoke(hand, null);
+            _appliedRaise = raise;
         }
         catch (TargetInvocationException ex)
         {

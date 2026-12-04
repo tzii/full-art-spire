@@ -7,6 +7,9 @@ namespace FullArtSpire;
 [ConfigHoverTipsByDefault]
 public class FullArtModConfig : SimpleModConfig
 {
+    [ConfigHideInUI]
+    public static bool EnableFullArt { get; set; } = true;
+
     // Ids of packs the player switched off, comma-separated and sorted. Packs are
     // on unless listed, so newly installed packs appear switched on. Edited
     // through the pack switches in SetupConfigUI.
@@ -46,6 +49,9 @@ public class FullArtModConfig : SimpleModConfig
     // Subtle satin on commons, escalating to prismatic glints and an aura on the rarest.
     [ConfigVisibleIf(nameof(EnableEffects))]
     public static FinishAssignment FinishAssignment { get; set; } = FinishAssignment.RarityShowcase;
+
+    [ConfigVisibleIf(nameof(ShowUpgradeFinish))]
+    public static bool UpgradeFinishBoost { get; set; } = true;
 
     [ConfigVisibleIf(nameof(ShowSingleFinish))]
     public static TrialFinish SingleFinish { get; set; } = TrialFinish.Foil;
@@ -98,6 +104,13 @@ public class FullArtModConfig : SimpleModConfig
     [ConfigSlider(0, 1, 0.05, Format = "{0:P0}")]
     public static float FocusedMotion { get; set; } = 1f;
 
+    // Show the game's standard title banner (without the Ancient flame) on
+    // non-Ancient full-art cards; keeps full art, depth and finishes.
+    [ConfigSection("CardFrameSection")]
+    public static bool ClassicTitleBanner { get; set; } = false;
+
+    public static bool CleanArtView { get; set; } = true;
+
     // Pixels the resting hand rises in combat; 0 keeps the game's layout.
     [ConfigSection("HandLayoutSection")]
     [ConfigSlider(0, HandLayout.MaxRaise, 10, Format = "{0:F0} px")]
@@ -122,6 +135,7 @@ public class FullArtModConfig : SimpleModConfig
         { nameof(BackgroundTextureLoading), nameof(GpuCompressedTextures), nameof(EnableCardReports) };
 
     private static bool ShowSingleFinish() => EnableEffects && FinishAssignment == FinishAssignment.SingleFinish;
+    private static bool ShowUpgradeFinish() => EnableEffects && FinishAssignment == FinishAssignment.RarityShowcase;
 
     private static bool ShowFinishSeed() => EnableEffects
         && FinishAssignment is FinishAssignment.StableRandom or FinishAssignment.ExperimentalMix;
@@ -153,6 +167,9 @@ public class FullArtModConfig : SimpleModConfig
             StringComparer.Ordinal);
     }
 
+    internal static ISet<string> EffectiveDisabledPackIds(IEnumerable<DiscoveredPack> packs)
+        => EnableFullArt ? DisabledPackIds() : packs.Select(pack => pack.Id).ToHashSet(StringComparer.Ordinal);
+
     internal static string FormatPackIds(IEnumerable<string> ids)
         => string.Join(",", ids.Distinct(StringComparer.Ordinal).OrderBy(id => id, StringComparer.Ordinal));
 
@@ -170,6 +187,7 @@ public class FullArtModConfig : SimpleModConfig
         // Labels and hover tips come from the game's settings_ui table.
         SettingsText.Install();
         AddVersionLine(optionContainer);
+        optionContainer.AddChild(GenerateOptionFromProperty(typeof(FullArtModConfig).GetProperty(nameof(EnableFullArt))!));
         try
         {
             AddPackSection(optionContainer);
@@ -202,7 +220,7 @@ public class FullArtModConfig : SimpleModConfig
 
     internal static string VersionLine()
     {
-        int packs = FullArtPackRegistry.Packs.Count(pack => pack.SkipReason is null && !DisabledPackIds().Contains(pack.Id));
+        int packs = EnableFullArt ? FullArtPackRegistry.Packs.Count(pack => pack.SkipReason is null && !DisabledPackIds().Contains(pack.Id)) : 0;
         return $"Version {ModVersion.Current} · {FullArtPackRegistry.ActiveCardCount} cards with full art "
             + $"from {packs} {(packs == 1 ? "pack" : "packs")}";
     }

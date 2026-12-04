@@ -50,7 +50,27 @@ internal static class GameApiTests
             new[] { typeof(Func<CardModel, bool>), typeof(List<SortingOrders>) }) is not null,
             "NCardLibraryGrid.FilterCards(predicate, sorting) Harmony target must exist");
 
+        // ClassicBannerPatch swaps the Ancient top banner for the standard banner.
+        Require(typeof(NCard).GetField("_ancientBanner", Instance)?.FieldType is { } ancientBannerType
+            && typeof(Control).IsAssignableFrom(ancientBannerType),
+            "NCard._ancientBanner must remain a Control field for classic banner switching");
+        Require(typeof(NCard).GetField("_banner", Instance)?.FieldType is { } bannerType
+            && typeof(TextureRect).IsAssignableFrom(bannerType),
+            "NCard._banner must remain a TextureRect field for classic banner switching");
+        Require(typeof(NCard).GetField("_typePlaque", Instance)?.FieldType is { } typePlaqueType
+            && typeof(NinePatchRect).IsAssignableFrom(typePlaqueType),
+            "NCard._typePlaque must remain a NinePatchRect field for classic banner tinting");
+        Require(typeof(CardModel).GetProperty("BannerTexture", Instance)?.GetMethod is { ReturnType: var bannerTex }
+            && typeof(Texture2D).IsAssignableFrom(bannerTex),
+            "CardModel.BannerTexture must remain a Texture2D getter");
+        Require(typeof(CardModel).GetProperty("BannerMaterial", Instance)?.GetMethod is { ReturnType: var bannerMat }
+            && typeof(Material).IsAssignableFrom(bannerMat),
+            "CardModel.BannerMaterial must remain a Material getter");
+
         // HandLayout raises every resting slot through this one table lookup.
+        Require(typeof(HandPosHelper).GetMethods(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)
+                .Count(m => m.Name == "GetPosition") == 1,
+            "HandPosHelper.GetPosition static Harmony target must remain unambiguous");
         Require(typeof(HandPosHelper).GetMethod("GetPosition", BindingFlags.Public | BindingFlags.Static,
                 new[] { typeof(int), typeof(int) })?.ReturnType == typeof(Vector2),
             "HandPosHelper.GetPosition(int, int) must remain a static Vector2 lookup");
@@ -58,6 +78,9 @@ internal static class GameApiTests
             "NPlayerHand.RefreshLayout must stay parameterless for live hand raising");
         Require(FullArtSpire.HandLayout.RaiseFor(-20) == 0f, "hand raise never lowers the hand");
         Require(FullArtSpire.HandLayout.RaiseFor(400) == FullArtSpire.HandLayout.MaxRaise, "hand raise is capped");
+        Require(FullArtSpire.HandLayout.NeedsRelayout(null, 0), "first hand raise check after startup triggers relayout");
+        Require(FullArtSpire.HandLayout.NeedsRelayout(80, 0), "restoring a saved non-zero hand raise to 0 triggers relayout");
+        Require(!FullArtSpire.HandLayout.NeedsRelayout(80, 80), "unchanged hand raise skips relayout");
 
         string assembly = typeof(NCard).Assembly.Location;
         using var stream = File.OpenRead(assembly);

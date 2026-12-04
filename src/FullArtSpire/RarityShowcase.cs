@@ -19,6 +19,13 @@ internal static class RarityShowcase
 {
     internal const float DefaultAlphaCap = 0.32f;
 
+    internal static ShowcaseTier BoostUpgrade(ShowcaseTier tier) => tier with
+    {
+        Strength = Math.Min(1f, tier.Strength * 1.12f),
+        Sparkle = Math.Min(1f, tier.Sparkle + 0.08f),
+        AlphaCap = Math.Min(1f, tier.AlphaCap + 0.04f),
+    };
+
     private static readonly ShowcaseTier Starter = new(EffectSurface.Shimmer, 0.40f, 0f, 0f, 0f, 0f, 0.80f, 0.86f, 0.95f, 0.24f);
     private static readonly ShowcaseTier Common = new(EffectSurface.Shimmer, 0.55f, 0f, 0f, 0f, 0f, 0.80f, 0.86f, 0.95f, 0.26f);
     private static readonly ShowcaseTier Uncommon = new(EffectSurface.Holo, 0.75f, 0.18f, 0f, 0f, 0f, 0.70f, 0.92f, 1.00f, 0.30f);

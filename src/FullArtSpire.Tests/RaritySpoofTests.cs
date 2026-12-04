@@ -31,6 +31,37 @@ internal static class RaritySpoofTests
         foreach (CardType other in new[] { CardType.Attack, CardType.Skill, CardType.Power, CardType.Status, CardType.Curse, CardType.None })
             Require(!QuestAncientTextBgPatch.ShouldUseSkillFallback(true, other, CardRarity.Common),
                 $"spoofed {other} cards keep the game's own ancient text background");
+
+        Require(ClassicBannerPatch.ShouldUseClassicBanner(true, true, CardRarity.Common),
+            "mapped Common cards use the classic banner when enabled");
+        Require(ClassicBannerPatch.ShouldUseClassicBanner(true, true, CardRarity.Rare),
+            "mapped Rare cards use the classic banner when enabled");
+        Require(ClassicBannerPatch.ShouldUseClassicBanner(true, true, CardRarity.Basic),
+            "mapped Basic cards use the classic banner when enabled");
+        Require(!ClassicBannerPatch.ShouldUseClassicBanner(false, true, CardRarity.Common),
+            "classic banner stays off when disabled");
+        Require(!ClassicBannerPatch.ShouldUseClassicBanner(true, false, CardRarity.Common),
+            "unmapped cards stay untouched by classic banner patch");
+        Require(!ClassicBannerPatch.ShouldUseClassicBanner(true, true, CardRarity.Ancient),
+            "real Ancient cards keep their Ancient banner");
+
+        bool savedBanner = FullArtModConfig.ClassicTitleBanner;
+        try
+        {
+            FullArtModConfig.ClassicTitleBanner = true;
+            ClassicBannerPatch.SyncSetting();
+            Require(!ClassicBannerPatch.ConsumeSettingChange(), "synced classic banner reports no change");
+            FullArtModConfig.ClassicTitleBanner = false;
+            Require(ClassicBannerPatch.ConsumeSettingChange(), "toggling classic banner off triggers reload");
+            Require(!ClassicBannerPatch.ConsumeSettingChange(), "consumed classic banner change does not re-trigger");
+            FullArtModConfig.ClassicTitleBanner = true;
+            Require(ClassicBannerPatch.ConsumeSettingChange(), "toggling classic banner on triggers reload");
+        }
+        finally
+        {
+            FullArtModConfig.ClassicTitleBanner = savedBanner;
+            ClassicBannerPatch.SyncSetting();
+        }
         Console.WriteLine("Full-art rarity spoof tests passed");
     }
 

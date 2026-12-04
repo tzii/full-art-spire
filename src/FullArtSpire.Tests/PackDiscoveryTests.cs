@@ -220,6 +220,7 @@ internal static class PackDiscoveryTests
     private static void PackSwitchesReadAndWriteTheSetting()
     {
         string saved = FullArtModConfig.DisabledPacks;
+        bool master = FullArtModConfig.EnableFullArt;
         try
         {
             FullArtModConfig.DisabledPacks = " megacrit.silent, ,Bad Id,megacrit.fool ";
@@ -232,11 +233,19 @@ internal static class PackDiscoveryTests
             defect.SetValue(null, false);
             Require(FullArtModConfig.DisabledPacks == "megacrit.defect,megacrit.silent", "switches rewrite the sorted list: " + FullArtModConfig.DisabledPacks);
             Require(fool.GetValue(null) is true && defect.GetValue(null) is false, "reads follow writes");
+            var packs = new[] { "megacrit.fool", "megacrit.defect", "megacrit.silent" }
+                .Select(id => new DiscoveredPack { Id = id, Name = id, Source = PackSource.Bundled, Root = "", ManifestPath = "" }).ToArray();
+            FullArtModConfig.EnableFullArt = false;
+            Require(FullArtModConfig.EffectiveDisabledPackIds(packs).SetEquals(packs.Select(pack => pack.Id)), "master disables every pack");
+            Require(fool.GetValue(null) is true, "master preserves individual switches");
+            FullArtModConfig.EnableFullArt = true;
+            Require(FullArtModConfig.EffectiveDisabledPackIds(packs).SetEquals(new[] { "megacrit.defect", "megacrit.silent" }), "master restores individual choices");
             Require(fool.GetCustomAttributes(typeof(Attribute), true).Length == 0 && !fool.IsDefined(typeof(Attribute), true), "the switch has no attributes");
         }
         finally
         {
             FullArtModConfig.DisabledPacks = saved;
+            FullArtModConfig.EnableFullArt = master;
         }
     }
 
@@ -255,13 +264,14 @@ internal static class PackDiscoveryTests
         Require(result.Warnings.Count == 0, "installed packs raise no warnings: " + string.Join("; ", result.Warnings.Take(5)));
         PackLoadPlan plan = FullArtPackRegistry.Plan(folder, result.Packs, new HashSet<string>());
         var audited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        string audit = System.IO.Path.Combine(folder, "gpu-textures.audit");
-        if (File.Exists(audit))
+        foreach (string root in result.Packs.Select(pack => pack.Root).Append(folder).Distinct(StringComparer.OrdinalIgnoreCase))
         {
+            string audit = System.IO.Path.Combine(root, "gpu-textures.audit");
+            if (!File.Exists(audit)) continue;
             using var document = JsonDocument.Parse(File.ReadAllText(audit));
             foreach (JsonElement row in document.RootElement.GetProperty("textures").EnumerateArray())
             {
-                if (PackPaths.TryResolveUnder(folder, row.GetProperty("source").GetString(), out string source)) audited.Add(source);
+                if (PackPaths.TryResolveUnder(root, row.GetProperty("source").GetString(), out string source)) audited.Add(source);
             }
         }
 

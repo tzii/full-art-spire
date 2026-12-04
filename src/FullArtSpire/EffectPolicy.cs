@@ -54,6 +54,8 @@ internal static class EffectPolicy
         }
 
         ShowcaseTier? tier = showcase ? RarityShowcase.For(rarity.ToString()) : null;
+        if (tier is { } baseTier && FullArtModConfig.UpgradeFinishBoost && model.IsUpgraded)
+            tier = RarityShowcase.BoostUpgrade(baseTier);
         float perCard = tier?.Strength ?? (depthFinish ? 0.12f : effects.Intensity);
         float intensity = EffectSettings.EffectiveIntensity(perCard, FullArtModConfig.EffectIntensity);
         surface = EffectFinishSelector.Select(surface, FullArtModConfig.FinishAssignment,

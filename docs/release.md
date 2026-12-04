@@ -137,14 +137,29 @@ batch, pool, and search results. Select **All batches** to review across batches
    its art at once, including from cards already on screen (open a run's deck
    view or the Compendium behind the settings); switching it on brings the art
    back. Restore defaults switches all on. After a restart the choice holds.
+   Toggle **Enable full art** off and on with an individual pack disabled:
+   all cards revert while off, and the previous pack choices return when on.
 5. Compendium and a run: full art, depth, finishes and Reduced Motion on a
-   sample of every pool.
-6. With a pack from another mod or the player folder (when one exists): it
+   sample of every pool. Inspect a card and hold V to check the art is unobstructed;
+   release V, switch cards and close inspection to check restoration. Compare
+   upgraded and ordinary cards with the upgrade finish boost on and off.
+6. **Card frame & hand layout:**
+   - Switch **Classic title banner** on and off with the Compendium and a combat
+     hand open: mapped cards swap between the Ancient flame banner and the
+     rarity-tinted classic banner (with matching type plaque) at once; real
+     Ancient, locked, not-seen and unmapped cards stay unchanged; Restore
+     defaults switches it off. Verify title alignment and draw order against the
+     Ancient border.
+   - Set **Raise hand** (e.g. 60–100 px) in combat: resting cards rise while
+     hovered and dragged cards keep a clear lift; drag to 0 and test **Restore
+     defaults** (including after restarting with a saved non-zero value) to
+     confirm resting cards drop back immediately.
+7. With a pack from another mod or the player folder (when one exists): it
    loads, and its overrides appear in the log.
-7. **From the Workshop** (after the private upload in step 5): remove the
+8. **From the Workshop** (after the private upload in step 5): remove the
    copied `full_art_spire/` from `mods/`, subscribe to the private item, and
    check that Steam pulls in BaseLib, the mod loads from the Workshop folder,
-   and steps 3 to 5 still hold.
+   and steps 3 to 6 still hold.
 
 ## 5. Publish
 

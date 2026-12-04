@@ -33,6 +33,7 @@ internal static class PortraitPatch
     private static void UpdateVisualsPostfix(NCard __instance, PileType pileType, CardPreviewMode previewMode)
     {
         LiveCardRefresh.ReloadIfStale(__instance);
+        ClassicBannerPatch.Apply(__instance);
         TryReplacePortrait(__instance, EffectContext.From(__instance, pileType, previewMode));
     }
 
@@ -43,6 +44,7 @@ internal static class PortraitPatch
         CardReports.Initialize();
         if (LiveCardRefresh.ReloadIfStale(__instance))
             return; // Its Reload postfix has applied the current art.
+        ClassicBannerPatch.Apply(__instance);
         TryReplacePortrait(__instance, PlacedContext(__instance));
     }
 
@@ -53,6 +55,7 @@ internal static class PortraitPatch
         // Reload also runs when locked/unknown visibility changes, without an
         // UpdateVisuals call. Refresh the child before the next frame is drawn.
         LiveCardRefresh.MarkCurrent(__instance);
+        ClassicBannerPatch.Apply(__instance);
         string? cardId = __instance.Model?.GetType().FullName;
         if (FullArtPackRegistry.HasReplacement(cardId)
             && PortraitField?.GetValue(__instance) is TextureRect { Visible: true }
@@ -168,7 +171,7 @@ internal static class CardRenderRaritySpoofPatch
 
     internal static bool IsSpoofingForCardReload => _spoofForCardReload;
 
-    internal static CardRarity ReadRealRarity(CardModel model)
+    internal static T WithRealRarity<T>(Func<T> read)
     {
         bool reloading = _spoofForCardReload;
         bool filtering = _treatMappedBasicCardsAsCommonInLibrary;
@@ -176,7 +179,7 @@ internal static class CardRenderRaritySpoofPatch
         {
             _spoofForCardReload = false;
             _treatMappedBasicCardsAsCommonInLibrary = false;
-            return model.Rarity;
+            return read();
         }
         finally
         {
@@ -184,6 +187,9 @@ internal static class CardRenderRaritySpoofPatch
             _treatMappedBasicCardsAsCommonInLibrary = filtering;
         }
     }
+
+    internal static CardRarity ReadRealRarity(CardModel model)
+        => WithRealRarity(() => model.Rarity);
 
     [HarmonyPostfix]
     private static void Postfix(CardModel __instance, ref CardRarity __result)
@@ -328,5 +334,84 @@ internal static class QuestAncientTextBgPatch
 
         __result = fallback;
         return false;
+    }
+}
+
+// Optionally replaces the Ancient top banner (with the flame ornament) on
+// non-Ancient full-art cards with the game's standard rarity-tinted banner,
+// keeping the full-art portrait, border, text backing, depth layers and finishes.
+internal static class ClassicBannerPatch
+{
+    private const BindingFlags Instance = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+
+    private static readonly FieldInfo? AncientBannerField = typeof(NCard).GetField("_ancientBanner", Instance);
+    private static readonly FieldInfo? BannerField = typeof(NCard).GetField("_banner", Instance);
+    private static readonly FieldInfo? TypePlaqueField = typeof(NCard).GetField("_typePlaque", Instance);
+    private static bool _appliedSetting;
+    private static bool _warned;
+
+    internal static bool ShouldUseClassicBanner(bool classicBannerEnabled, bool hasReplacement, CardRarity realRarity)
+        => classicBannerEnabled && hasReplacement && realRarity != CardRarity.Ancient;
+
+    internal static void SyncSetting()
+        => _appliedSetting = FullArtModConfig.ClassicTitleBanner;
+
+    internal static bool ConsumeSettingChange()
+    {
+        bool current = FullArtModConfig.ClassicTitleBanner;
+        if (current == _appliedSetting)
+            return false;
+        _appliedSetting = current;
+        return true;
+    }
+
+    internal static void Apply(NCard cardNode)
+    {
+        if (!FullArtModConfig.ClassicTitleBanner || !cardNode.IsNodeReady()
+            || cardNode.Visibility != MegaCrit.Sts2.Core.Entities.UI.ModelVisibility.Visible)
+            return;
+
+        CardModel? model = cardNode.Model;
+        if (model is null)
+            return;
+
+        string cardId = model.GetType().FullName ?? model.GetType().Name;
+        bool hasReplacement = FullArtPackRegistry.HasReplacement(cardId);
+        if (!hasReplacement)
+            return;
+
+        (CardRarity realRarity, Texture2D? bannerTexture, Material? bannerMaterial) =
+            CardRenderRaritySpoofPatch.WithRealRarity(() =>
+            {
+                CardRarity rarity = model.Rarity;
+                if (rarity == CardRarity.Ancient)
+                    return (rarity, (Texture2D?)null, (Material?)null);
+                return (rarity, model.BannerTexture, model.BannerMaterial);
+            });
+
+        if (!ShouldUseClassicBanner(FullArtModConfig.ClassicTitleBanner, hasReplacement, realRarity))
+            return;
+
+        if (AncientBannerField?.GetValue(cardNode) is not Control ancientBanner
+            || BannerField?.GetValue(cardNode) is not TextureRect banner)
+        {
+            if (!_warned)
+            {
+                _warned = true;
+                GD.PushWarning("[FullArtSpire] Could not apply classic title banner: NCard banner fields were not found.");
+            }
+            return;
+        }
+
+        if (bannerTexture is null)
+            return;
+
+        ancientBanner.Visible = false;
+        banner.Texture = bannerTexture;
+        banner.Material = bannerMaterial;
+        banner.Visible = true;
+
+        if (TypePlaqueField?.GetValue(cardNode) is NinePatchRect typePlaque && typePlaque.Material != bannerMaterial)
+            typePlaque.Material = bannerMaterial;
     }
 }

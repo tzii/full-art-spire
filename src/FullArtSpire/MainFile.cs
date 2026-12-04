@@ -48,6 +48,8 @@ public static class MainFile
             }
 
             ImportLegacyPackSelection(modConfig);
+            ClassicBannerPatch.SyncSetting();
+            HandLayout.SyncSetting();
         }
         catch (Exception ex)
         {
@@ -70,19 +72,29 @@ public static class MainFile
         GD.Print($"[{ModId}] initialized.");
     }
 
-    // A tickbox change, or Restore defaults. Pack switches apply at once: the
-    // card table is rebuilt and cards on screen reload; finishes then refresh.
+    // A tickbox change, or Restore defaults. Pack switches and frame changes
+    // apply at once: cards on screen reload, then finishes and hand layout refresh.
     private static void OnSettingsChanged()
     {
+        bool needsReload = false;
         try
         {
-            if (FullArtPackRegistry.ApplySwitches())
-                GD.Print($"[{ModId}] Reloaded {LiveCardRefresh.ReloadStaleCards()} cards on screen.");
+            needsReload = FullArtPackRegistry.ApplySwitches();
         }
         catch (Exception ex)
         {
             GD.PushWarning($"[{ModId}] Could not apply pack switches until restart: {ex.Message}");
         }
+
+        if (ClassicBannerPatch.ConsumeSettingChange())
+        {
+            if (!needsReload)
+                FullArtPackRegistry.BumpGeneration();
+            needsReload = true;
+        }
+
+        if (needsReload)
+            GD.Print($"[{ModId}] Reloaded {LiveCardRefresh.ReloadStaleCards()} cards on screen.");
 
         EffectOverlayManager.RefreshTrackedCards();
         HandLayout.ApplySetting();
