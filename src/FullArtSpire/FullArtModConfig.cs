@@ -206,7 +206,7 @@ public class FullArtModConfig : SimpleModConfig
 
     private void AddVersionLine(Control optionContainer)
     {
-        var label = CreateRawLabelControl(VersionLine(), 24);
+        var label = ConfigureNoteLabel(CreateRawLabelControl(VersionLine(), 24));
         label.Name = "VersionLine";
         // The card count follows the pack switches while the page is open.
         EventHandler update = (_, _) =>
@@ -216,6 +216,17 @@ public class FullArtModConfig : SimpleModConfig
         ConfigChanged += update;
         label.TreeExiting += () => ConfigChanged -= update;
         optionContainer.AddChild(label);
+    }
+
+    // BaseLib's CreateRawLabelControl leaves FitContent off and CustomMinimumSize
+    // at zero, so standalone labels in a VBoxContainer collapse to 0 px tall.
+    private static T ConfigureNoteLabel<T>(T label) where T : RichTextLabel
+    {
+        label.FitContent = true;
+        label.CustomMinimumSize = new Vector2(0f, 36f);
+        label.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        return label;
     }
 
     internal static string VersionLine()
@@ -240,7 +251,7 @@ public class FullArtModConfig : SimpleModConfig
         var section = CreateCollapsibleSection(SettingsText.PacksSection);
         optionContainer.AddChild(section);
         Control content = section.ContentContainer;
-        content.AddChild(CreateRawLabelControl(SettingsText.PacksIntro, 24));
+        content.AddChild(ConfigureNoteLabel(CreateRawLabelControl(SettingsText.PacksIntro, 24)));
         for (int i = 0; i < packs.Length; i++)
         {
             if (i > 0)

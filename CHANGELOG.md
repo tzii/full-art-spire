@@ -2,14 +2,14 @@
 
 ## 1.0.0
 
-- 719 full-art cards across 13 packs, including all cards of the v0.113.1–v0.114.0 public beta.
-- Reworked placement and layering on 483 cards, with targeted repairs to Dowsing's rear plate and Amnesia's foreground mask.
-- Hold V while inspecting a full-art card to hide its frame and text, and release to restore them.
-- Toggle all full art with one setting while retaining individual pack choices.
-- Optional upgraded-card sheen and glints in Rarity Showcase.
+- 719 full-art cards across 12 character and pool packs, including all cards of the v0.113.1–v0.114.0 public beta folded into their matching pools.
+- Reworked placement and layering on 516 cards (including Defect's Leap and Lightning Rod, Fool's Strike, and 31 remaining low-sitting cards across all pools), with targeted repairs to Dowsing's rear plate and Amnesia's foreground mask.
+- Inspect full-art cards cleanly via a Clean Art (V) toggle next to View Upgrades, or by holding V to hide frame and text and releasing to restore them.
+- Toggle all full art with one setting while retaining individual pack choices, and fix the settings page's version/pack summary line so it displays cleanly.
+- Upgraded-card sheen and glints in Rarity Showcase (on by default and visible when toggling View Upgrades).
 - Classic title banner is optional and off by default. Raise hand supports 0–100 px and applies live, including Restore defaults.
 - Regenerated GPU texture variants with the existing quality checks and lossless PNG fallbacks.
-- In-game verification of this release is pending.
+- In-game verification of this release is in progress.
 
 ## 0.4.1 - every beta card
 

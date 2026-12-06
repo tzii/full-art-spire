@@ -21,9 +21,11 @@ internal static class RarityShowcase
 
     internal static ShowcaseTier BoostUpgrade(ShowcaseTier tier) => tier with
     {
-        Strength = Math.Min(1f, tier.Strength * 1.12f),
-        Sparkle = Math.Min(1f, tier.Sparkle + 0.08f),
-        AlphaCap = Math.Min(1f, tier.AlphaCap + 0.04f),
+        Strength = Math.Min(1f, tier.Strength * 1.25f + 0.08f),
+        Sparkle = Math.Min(1f, Math.Max(tier.Sparkle + 0.25f, 0.30f)),
+        Backdrop = Math.Min(1f, tier.Backdrop + 0.14f),
+        Aura = Math.Min(1f, tier.Aura + 0.20f),
+        AlphaCap = Math.Min(1f, tier.AlphaCap + 0.10f),
     };
 
     private static readonly ShowcaseTier Starter = new(EffectSurface.Shimmer, 0.40f, 0f, 0f, 0f, 0f, 0.80f, 0.86f, 0.95f, 0.24f);

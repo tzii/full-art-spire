@@ -113,7 +113,7 @@ internal static class SettingsText
             "Lifts the cards resting in your hand during combat, so more of their art shows. The card you hover is "
             + "unchanged. Higher values cover more of the battlefield. 0 keeps the game's layout.");
         Option(nameof(FullArtModConfig.CleanArtView), "Clean art view",
-            "Hold V while inspecting a full-art card to hide its text, costs and frame. Release V to restore them.");
+            "Adds a Clean Art toggle under inspected full-art cards and lets you hold V to hide the text, costs and frame.");
 
         Option(nameof(FullArtModConfig.BackgroundTextureLoading), "Load art in the background",
             "Loads card art without pausing the game, so screens full of cards open smoothly. The game's own art shows "

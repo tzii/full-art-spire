@@ -82,6 +82,13 @@ internal static class GameApiTests
         Require(FullArtSpire.HandLayout.NeedsRelayout(80, 0), "restoring a saved non-zero hand raise to 0 triggers relayout");
         Require(!FullArtSpire.HandLayout.NeedsRelayout(80, 80), "unchanged hand raise skips relayout");
 
+        // CleanArtViewPatch adds a Clean Art toggle beside View Upgrades on NInspectCardScreen.
+        Require(typeof(MegaCrit.Sts2.Core.Nodes.Screens.NInspectCardScreen).GetField("_card", Instance)?.FieldType == typeof(NCard),
+            "NInspectCardScreen._card must remain an NCard field for clean art view");
+        Require(typeof(MegaCrit.Sts2.Core.Nodes.Screens.NInspectCardScreen).GetField("_upgradeTickbox", Instance)?.FieldType
+            == typeof(MegaCrit.Sts2.Core.Nodes.CommonUi.NTickbox),
+            "NInspectCardScreen._upgradeTickbox must remain an NTickbox field for the clean art toggle");
+
         string assembly = typeof(NCard).Assembly.Location;
         using var stream = File.OpenRead(assembly);
         Console.WriteLine($"Game render API contracts passed: {assembly}, sha256={Convert.ToHexStringLower(SHA256.HashData(stream))}");
