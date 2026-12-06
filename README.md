@@ -21,7 +21,9 @@ code home. The artwork is made in a separate, private art repository; packs
 arrive here as build inputs, so this repository holds no card art. Releases
 attach the complete mod, every card included.
 
-Status: 1.0.0 brings 545 reworked cards, a master Enable full art setting, a
+Status: 1.0.0 fixes the art placement: 545 cards are re-framed around the
+subject of Mega Crit's original art, so it sits above the card text instead of
+behind it. It also brings a master Enable full art setting, a
 Clean Art (V) toggle and hold-V view during card inspection, upgraded-card
 shine, an optional classic title banner, and live hand raise from 0 to 100 px.
 Checked in game on 2026-12-06 (v0.114.0 beta): settings, pack switches, the
