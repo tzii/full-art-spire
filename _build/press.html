@@ -59,6 +59,7 @@
   .s1 { background: var(--pink); }
   .s2 { background: var(--blue); }
   .s3 { background: var(--on); color: var(--paper); box-shadow: none; }
+  .s4 { background: var(--green); }
 
   .fan { position: absolute; left: var(--fx); bottom: var(--fy); width: 0; height: 0; }
   .card {
@@ -83,6 +84,7 @@
   }
   body[data-layout="square"] .s1 { right: 44px; top: 70px; font-size: 34px; rotate: 8deg; }
   body[data-layout="square"] .s2 { right: 60px; top: 160px; font-size: 26px; rotate: -6deg; }
+  body[data-layout="square"] .s4 { right: 92px; top: 236px; font-size: 30px; rotate: 5deg; }
   body[data-layout="square"] .s3 { left: 48px; bottom: 44px; font-size: 19px; rotate: -3deg; z-index: 40; }
 
   /* ---- Social card 1200x630 ---- */
@@ -94,6 +96,7 @@
   }
   body[data-layout="og"] .s1 { left: 520px; top: 54px; font-size: 30px; rotate: -7deg; z-index: 40; }
   body[data-layout="og"] .s2 { right: 52px; top: 64px; font-size: 24px; rotate: 6deg; }
+  body[data-layout="og"] .s4 { right: 96px; top: 138px; font-size: 26px; rotate: -4deg; }
   body[data-layout="og"] .s3 { left: 66px; bottom: 48px; font-size: 18px; rotate: -2deg; }
 
   /* ---- Banner 1920x1080 (Nexus header, video thumbnail) ---- */
@@ -105,6 +108,7 @@
   }
   body[data-layout="banner"] .s1 { left: 860px; top: 100px; font-size: 50px; rotate: -7deg; z-index: 40; }
   body[data-layout="banner"] .s2 { right: 90px; top: 110px; font-size: 40px; rotate: 6deg; }
+  body[data-layout="banner"] .s4 { right: 150px; top: 236px; font-size: 44px; rotate: -4deg; }
   body[data-layout="banner"] .s3 { left: 112px; bottom: 86px; font-size: 30px; rotate: -2deg; }
 </style>
 </head>
@@ -120,8 +124,9 @@
   </div>
 
   <h1 class="wordmark"><span>Full</span><span class="mark">Art</span><span>Spire</span></h1>
-  <div class="sticker s1">667 cards!</div>
+  <div class="sticker s1">719 cards!</div>
   <div class="sticker s2">+ the Fool</div>
+  <div class="sticker s4">1.0 out now</div>
   <div class="sticker s3">Slay the Spire 2 mod</div>
   <div class="frame"></div>
 

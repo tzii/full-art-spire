@@ -49,7 +49,7 @@ const SITE_CONFIG = {
 
 ## In-Game Captures
 
-Real v0.113.1 captures sit under `../assets/ingame-*.webp` (the BaseLib Card packs settings, the live pack-on/pack-off combat comparison pair, and the six-shot in-game gallery) alongside the silent 720p gameplay reel at `../assets/ingame-reel.mp4` (poster `../assets/ingame-reel-poster.webp`). `build_media.py` does not touch `ingame-*` files.
+Real in-game captures sit under `../assets/ingame-*.webp` (the BaseLib Card packs settings, the live pack-on/pack-off combat comparison pair, and the six-shot in-game gallery) alongside the silent 720p gameplay reel at `../assets/ingame-reel.mp4` (poster `../assets/ingame-reel-poster.webp`). The two settings shots (`ingame-settings-packs`, `ingame-settings-finishes`) come from 1.0.0 on v0.114.0, resized from 2560×1440 Steam screenshots; the rest are from v0.113.1. `build_media.py` does not touch `ingame-*` files.
 
 ## Press / Store Images
 

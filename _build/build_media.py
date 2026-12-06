@@ -515,7 +515,7 @@ def build_press_and_og(
     draw.text((960, 42), "Full Art Spire", font=load_font("georgiab.ttf", 72), fill="#f6efe0", anchor="mt")
     draw.text(
         (960, 130),
-        "667 full-art cards for Slay the Spire 2  ·  Layered depth & rarity finishes",
+        "719 full-art cards for Slay the Spire 2  ·  Layered depth & rarity finishes",
         font=load_font("segoeui.ttf", 28),
         fill="#bcc8dc",
         anchor="mt",
@@ -591,7 +591,7 @@ def build_press_and_og(
         wd.text((side // 2, round(24 * s)), "Full Art Spire", font=load_font("georgiab.ttf", round(72 * s)), fill="#f6efe0", anchor="mt")
         wd.text(
             (side // 2, round(106 * s)),
-            "667 full-art cards · Layered depth · Includes The Fool",
+            "719 full-art cards · Layered depth · Includes The Fool",
             font=load_font("segoeui.ttf", round(26 * s)),
             fill="#bcc8dc",
             anchor="mt",
@@ -624,7 +624,7 @@ def build_press_and_og(
     od.rectangle((56, 148, 62, 474), fill=(216, 174, 96, 220))
     od.text((82, 150), "SLAY THE SPIRE 2 VISUAL MOD", font=load_font("segoeuib.ttf", 19), fill="#d8b064")
     od.text((82, 190), "Full Art Spire", font=load_font("georgiab.ttf", 58), fill="#f6efe0")
-    od.text((82, 274), "667 full-art cards with layered\nparallax depth and rarity finishes.", font=load_font("segoeui.ttf", 26), fill="#c7d2e4", spacing=8)
+    od.text((82, 274), "719 full-art cards with layered\nparallax depth and rarity finishes.", font=load_font("segoeui.ttf", 26), fill="#c7d2e4", spacing=8)
     od.text((82, 386), "12 packs · Includes The Fool (public beta)\nVisual only · Requires BaseLib", font=load_font("segoeui.ttf", 21), fill="#90a2be", spacing=8)
     od.text((82, 558), "Unofficial fan project · Art © Mega Crit", font=load_font("segoeui.ttf", 18), fill="#6f7d96")
 

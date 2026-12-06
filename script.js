@@ -8,7 +8,7 @@
 const SITE_CONFIG = {
   steamWorkshopUrl: "https://steamcommunity.com/sharedfiles/filedetails/?id=3843203948",
   nexusModsUrl: "https://www.nexusmods.com/slaythespire2/mods/1607",
-  youtubeVideoId: "",
+  youtubeVideoId: "L7VRYHN1NZk",
 };
 
 (() => {
