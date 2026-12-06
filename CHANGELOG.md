@@ -3,7 +3,7 @@
 ## 1.0.0
 
 - 719 full-art cards across 12 character and pool packs, including all cards of the v0.113.1–v0.114.0 public beta folded into their matching pools.
-- Reworked placement and layering on 516 cards (including Defect's Leap and Lightning Rod, Fool's Strike, and 31 remaining low-sitting cards across all pools), with targeted repairs to Dowsing's rear plate and Amnesia's foreground mask.
+- Reworked placement and layering on 545 cards (including Defect's Leap and Lightning Rod, Fool's Strike, 31 remaining low-sitting cards across all pools, and 29 more from a final placement review), with targeted repairs to Dowsing's rear plate and Amnesia's foreground mask, a hammer-only foreground on Bludgeon, and a redrawn lower body for Mourning Blow's gremlin.
 - Inspect full-art cards cleanly via a Clean Art (V) toggle next to View Upgrades, or by holding V to hide frame and text and releasing to restore them.
 - Toggle all full art with one setting while retaining individual pack choices, and fix the settings page's version/pack summary line so it displays cleanly.
 - Upgraded-card sheen and glints in Rarity Showcase (on by default and visible when toggling View Upgrades).

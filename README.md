@@ -21,7 +21,7 @@ code home. The artwork is made in a separate, private art repository; packs
 arrive here as build inputs, so this repository holds no card art. Releases
 attach the complete mod, every card included.
 
-Status: 1.0.0 is being prepared for release. It includes 516 reworked cards,
+Status: 1.0.0 is being prepared for release. It includes 545 reworked cards,
 a master Enable full art setting, a Clean Art (V) toggle and hold-V view during
 card inspection, upgraded-card shine, an optional classic title banner, and live
 hand raise from 0 to 100 px. The new artwork and runtime are undergoing in-game QA. Tried in game
