@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Full Art Spire placement before and after</title>
+<!--
+  Before/after image for the 1.0 art placement overhaul: 0.4.1 art on the left of each pair,
+  1.0 art on the right, both from the packaged mods (placement/*.webp, exported from dist/0.4.1
+  and dist/1.0.0-release-2). The shaded panel marks where the card's text box sits in game.
+  render_press.mjs opens it as placement.html?layout=wide|square.
+-->
+<style>
+  @font-face {
+    font-family: "Mona Sans";
+    src: url("../fonts/mona-sans.woff2") format("woff2");
+    font-weight: 200 900;
+    font-stretch: 75% 125%;
+  }
+  :root {
+    --on: #17120f; --paper: #fbf3e4;
+    --pink: #ff7cc0; --yellow: #ffd23f; --blue: #6b9bff; --green: #4fd68a; --grey: #cfc6b8;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: var(--W); height: var(--H); overflow: hidden; }
+  body {
+    position: relative; background: var(--yellow);
+    font-family: "Mona Sans", system-ui, sans-serif; color: var(--on);
+    -webkit-font-smoothing: antialiased;
+  }
+  .rays {
+    position: absolute; left: 50%; top: 110%; width: calc(var(--W) * 3); aspect-ratio: 1; translate: -50% -50%;
+    background: repeating-conic-gradient(from 3deg, rgb(255 255 255 / .5) 0deg 8deg, transparent 8deg 20deg);
+    -webkit-mask: radial-gradient(circle, #000 4%, rgb(0 0 0 / .65) 30%);
+  }
+  .frame { position: absolute; inset: 14px; border: 5px solid var(--on); border-radius: 30px; }
+
+  header { position: absolute; left: var(--hx); top: var(--hy); right: var(--hx); }
+  h1 {
+    font-size: var(--ts); font-weight: 900; font-stretch: 112%; line-height: .9; letter-spacing: -.045em;
+  }
+  h1 .mark { position: relative; display: inline-block; z-index: 0; padding: 0 .12em; }
+  h1 .mark::before {
+    content: ""; position: absolute; z-index: -1; inset: 8% -.04em 0 -.02em;
+    background: var(--pink); border: 5px solid var(--on); border-radius: .14em;
+    box-shadow: 0 7px 0 var(--on); transform: rotate(-1.5deg);
+  }
+  .sub { margin-top: .55em; font-size: var(--ss); font-weight: 700; font-stretch: 105%; }
+
+  .grid { position: absolute; left: 0; right: 0; bottom: var(--gb); display: grid; grid-template-columns: repeat(var(--cols), auto); justify-content: center; column-gap: var(--cg); row-gap: var(--rg); }
+  .pair { display: flex; align-items: center; gap: var(--pg); }
+  .side { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .card {
+    position: relative; width: var(--cw); aspect-ratio: 2 / 3; overflow: hidden;
+    border: 5px solid var(--on); border-radius: 18px; background: #241d2c; box-shadow: 0 8px 0 var(--on);
+  }
+  .card img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .card::after {
+    content: ""; position: absolute; left: 8%; right: 8%; top: 60%; bottom: 5%;
+    border-radius: 10px; border: 2px solid rgb(255 255 255 / .28);
+    background:
+      linear-gradient(rgb(255 255 255 / .34), rgb(255 255 255 / .34)) 50% 34% / 70% 7% no-repeat,
+      linear-gradient(rgb(255 255 255 / .34), rgb(255 255 255 / .34)) 50% 54% / 56% 7% no-repeat,
+      rgb(22 16 28 / .74);
+  }
+  .tag {
+    padding: .2em .7em; border: 4px solid var(--on); border-radius: 999px; font-size: var(--lg);
+    font-weight: 850; font-stretch: 110%; text-transform: uppercase; line-height: 1.1; white-space: nowrap;
+    box-shadow: 0 4px 0 var(--on);
+  }
+  .tag.old { background: var(--grey); }
+  .tag.new { background: var(--green); }
+  .arrow { font-size: calc(var(--lg) * 1.9); font-weight: 900; margin-bottom: calc(var(--lg) * 1.6); }
+  .name { font-size: var(--lg); font-weight: 800; font-stretch: 108%; text-align: center; margin-top: 4px; }
+  .note { position: absolute; right: var(--hx); bottom: 32px; font-size: var(--ns); font-weight: 650; opacity: .8; }
+
+  body[data-layout="wide"] {
+    --W: 1920px; --H: 1080px; --hx: 70px; --hy: 54px; --ts: 92px; --ss: 30px;
+    --cols: 3; --cw: 218px; --cg: 84px; --rg: 26px; --pg: 18px; --gb: 70px; --lg: 22px; --ns: 18px;
+  }
+  body[data-layout="square"] {
+    --W: 1080px; --H: 1080px; --hx: 56px; --hy: 50px; --ts: 74px; --ss: 25px;
+    --cols: 2; --cw: 196px; --cg: 58px; --rg: 22px; --pg: 14px; --gb: 66px; --lg: 20px; --ns: 16px;
+  }
+  body[data-layout="square"] .pair.extra { display: none; }
+</style>
+</head>
+<body data-layout="wide">
+  <div class="rays"></div>
+  <header>
+    <h1>Full Art Spire 1.0: <span class="mark">art placement, fixed</span></h1>
+    <p class="sub">Placement reworked on 545 of 719 cards: the subject sits above the card text, not behind it.</p>
+  </header>
+
+  <div class="grid">
+    <div class="pair">
+      <div class="side"><div class="card"><img src="placement/defect-hyperbeam-before.webp" alt=""></div><span class="tag old">0.4</span></div>
+      <div class="arrow">→</div>
+      <div class="side"><div class="card"><img src="placement/defect-hyperbeam-after.webp" alt=""></div><span class="tag new">1.0</span></div>
+    </div>
+    <div class="pair">
+      <div class="side"><div class="card"><img src="placement/fool-covering_fire-before.webp" alt=""></div><span class="tag old">0.4</span></div>
+      <div class="arrow">→</div>
+      <div class="side"><div class="card"><img src="placement/fool-covering_fire-after.webp" alt=""></div><span class="tag new">1.0</span></div>
+    </div>
+    <div class="pair extra">
+      <div class="side"><div class="card"><img src="placement/necrobinder-flatten-before.webp" alt=""></div><span class="tag old">0.4</span></div>
+      <div class="arrow">→</div>
+      <div class="side"><div class="card"><img src="placement/necrobinder-flatten-after.webp" alt=""></div><span class="tag new">1.0</span></div>
+    </div>
+    <div class="pair">
+      <div class="side"><div class="card"><img src="placement/defect-meteor_strike-before.webp" alt=""></div><span class="tag old">0.4</span></div>
+      <div class="arrow">→</div>
+      <div class="side"><div class="card"><img src="placement/defect-meteor_strike-after.webp" alt=""></div><span class="tag new">1.0</span></div>
+    </div>
+    <div class="pair">
+      <div class="side"><div class="card"><img src="placement/fool-cho_ki-before.webp" alt=""></div><span class="tag old">0.4</span></div>
+      <div class="arrow">→</div>
+      <div class="side"><div class="card"><img src="placement/fool-cho_ki-after.webp" alt=""></div><span class="tag new">1.0</span></div>
+    </div>
+    <div class="pair extra">
+      <div class="side"><div class="card"><img src="placement/defect-charge_battery-before.webp" alt=""></div><span class="tag old">0.4</span></div>
+      <div class="arrow">→</div>
+      <div class="side"><div class="card"><img src="placement/defect-charge_battery-after.webp" alt=""></div><span class="tag new">1.0</span></div>
+    </div>
+  </div>
+  <p class="note">Shaded panel: where the card text sits in game.</p>
+  <div class="frame"></div>
+
+  <script>
+    const layout = new URLSearchParams(location.search).get("layout");
+    if (layout) document.body.dataset.layout = layout;
+  </script>
+</body>
+</html>

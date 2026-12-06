@@ -330,6 +330,7 @@ html.js .fan-card { animation: deal-in .8s var(--bounce) backwards; animation-de
 .section-lead strong { color: inherit; font-weight: 750; }
 .panel:not(.panel-ink) .section-lead strong { color: var(--on); }
 .section-small { color: var(--on-2); font-size: .92rem; }
+.placement-shot { width: 100%; border: 3px solid var(--on); border-radius: var(--r-lg, 18px); box-shadow: 0 6px 0 var(--on); }
 .section-small-center { max-width: 44rem; margin: clamp(26px, 4vw, 44px) auto 0; text-align: center; }
 .btn-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
 .btn-row-center { justify-content: center; }

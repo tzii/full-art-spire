@@ -58,13 +58,14 @@ The Workshop thumbnail, the social card and the banner are drawn by `press.html`
 with a local headless Chrome or Edge. Node 22+ is enough; nothing is downloaded.
 
 ```bash
-node _build/render_press.mjs            # all three
+node _build/render_press.mjs            # all five
 node _build/render_press.mjs --only square
 ```
 
 - `press/workshop-preview.png`: 864×864 PNG, Steam Workshop preview, kept under 1,000,000 bytes; it includes a Fool card
 - `assets/og-card.jpg`: 1200×630 Open Graph / Twitter card
 - `press/hero-1920x1080.jpg`: 1920×1080 banner (Nexus header, video thumbnail)
+- `press/placement-before-after-1920x1080.jpg` and `-1080.jpg`: the 1.0 placement overhaul, drawn by `placement.html?layout=wide|square` from `placement/*.webp` (art exported from the packaged 0.4.1 and 1.0.0 mods; the shaded panel marks where the card text sits). `assets/placement-1-0.webp` is a 1600×900 copy of the wide one for the page's "Placement, fixed." section.
 
 `build_media.py` also writes these three files in its older style, so run
 `render_press.mjs` after it. Open `press.html?layout=square|og|banner` in a

@@ -6,6 +6,7 @@
 //   press/workshop-preview.png   864x864 PNG  (Steam Workshop preview, must stay under 1,000,000 bytes)
 //   assets/og-card.jpg           1200x630 JPG (Open Graph / Twitter card)
 //   press/hero-1920x1080.jpg     1920x1080 JPG (Nexus header, video thumbnail)
+//   press/placement-before-after-1920x1080.jpg and -1080.jpg (1.0 placement overhaul, from placement.html)
 //
 // Needs Node 22+ (built-in fetch and WebSocket) and a local Chrome or Edge. Nothing is downloaded.
 import { spawn } from "node:child_process";
@@ -35,6 +36,8 @@ const jobs = [
   { layout: "square", width: 864, height: 864, out: "press/workshop-preview.png", format: "png" },
   { layout: "og", width: 1200, height: 630, out: "assets/og-card.jpg", format: "jpeg", quality: 88 },
   { layout: "banner", width: 1920, height: 1080, out: "press/hero-1920x1080.jpg", format: "jpeg", quality: 90 },
+  { page: "placement.html", layout: "wide", width: 1920, height: 1080, out: "press/placement-before-after-1920x1080.jpg", format: "jpeg", quality: 90 },
+  { page: "placement.html", layout: "square", width: 1080, height: 1080, out: "press/placement-before-after-1080.jpg", format: "jpeg", quality: 90 },
 ].filter((j) => !opt("--only") || j.layout === opt("--only"));
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -67,7 +70,7 @@ try {
   await send("Page.enable");
   for (const job of jobs) {
     await send("Emulation.setDeviceMetricsOverride", { width: job.width, height: job.height, deviceScaleFactor: 1, mobile: false });
-    const url = `${pathToFileURL(join(here, "press.html")).href}?layout=${job.layout}`;
+    const url = `${pathToFileURL(join(here, job.page ?? "press.html")).href}?layout=${job.layout}`;
     await send("Page.navigate", { url });
     await sleep(600);
     const ready = await evaluate(`(async () => {
