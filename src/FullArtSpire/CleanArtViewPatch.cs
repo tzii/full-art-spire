@@ -29,6 +29,7 @@ internal static class CleanArtViewPatch
     }.Select(name => typeof(NCard).GetField(name, Instance)).OfType<FieldInfo>().ToArray();
 
     private static bool _warnedToggle;
+    private static bool _loggedToggle;
 
     private static void Postfix(NInspectCardScreen __instance)
     {
@@ -80,6 +81,7 @@ internal static class CleanArtViewPatch
 
             if (canClean)
             {
+                FitToRow(cleanTickbox, upgradeTickbox);
                 if (!cleanTickbox.Visible)
                 {
                     cleanTickbox.Visible = true;
@@ -165,46 +167,69 @@ internal static class CleanArtViewPatch
 
     private static NTickbox? TryCreateCleanToggle(NInspectCardScreen screen, NTickbox upgradeTickbox)
     {
+        NTickbox? created = null;
         try
         {
             Node? parent = upgradeTickbox.GetParent();
             if (parent is null) return null;
 
-            string scenePath = !string.IsNullOrEmpty(upgradeTickbox.SceneFilePath)
-                ? upgradeTickbox.SceneFilePath
-                : SceneHelper.GetScenePath("ui/tickbox");
-            if (string.IsNullOrEmpty(scenePath) || !ResourceLoader.Exists(scenePath))
-                return null;
+            // The game's View Upgrades box (%Upgrade) is an HBoxContainer with
+            // NUpgradePreviewTickbox attached; its children (the tickbox scene
+            // instance %TickboxVisuals, %HotkeyIcon, %ShowUpgradeLabel) are owned
+            // by the screen. Neither instantiating the tickbox scene (its root
+            // is a plain Control) nor duplicating %Upgrade works: a copy's
+            // children have no owner, so NTickbox.ConnectSignals cannot find
+            // %TickboxVisuals, and the copy would inherit the confirm hotkey.
+            // Build a plain NTickbox (no hotkeys) around copies of the visuals
+            // and the label instead.
+            Control visualsSource = upgradeTickbox.GetNode<Control>("%TickboxVisuals");
+            MegaLabel? labelSource = screen.GetNodeOrNull<MegaLabel>("%ShowUpgradeLabel");
+            const Node.DuplicateFlags copyFlags = Node.DuplicateFlags.Groups | Node.DuplicateFlags.Scripts
+                | Node.DuplicateFlags.UseInstantiation;
 
-            NTickbox cleanTickbox = PreloadManager.Cache.GetScene(scenePath).Instantiate<NTickbox>();
-            cleanTickbox.Name = "FullArtSpireCleanArtTickbox";
-            cleanTickbox.AnchorLeft = upgradeTickbox.AnchorLeft;
-            cleanTickbox.AnchorTop = upgradeTickbox.AnchorTop;
-            cleanTickbox.AnchorRight = upgradeTickbox.AnchorRight;
-            cleanTickbox.AnchorBottom = upgradeTickbox.AnchorBottom;
-            cleanTickbox.OffsetLeft = upgradeTickbox.OffsetLeft;
-            cleanTickbox.OffsetTop = upgradeTickbox.OffsetTop;
-            cleanTickbox.OffsetRight = upgradeTickbox.OffsetRight;
-            cleanTickbox.OffsetBottom = upgradeTickbox.OffsetBottom;
-            cleanTickbox.Scale = upgradeTickbox.Scale;
-            cleanTickbox.PivotOffset = upgradeTickbox.PivotOffset;
-            cleanTickbox.CustomMinimumSize = upgradeTickbox.CustomMinimumSize;
-            cleanTickbox.SizeFlagsHorizontal = upgradeTickbox.SizeFlagsHorizontal;
-            cleanTickbox.SizeFlagsVertical = upgradeTickbox.SizeFlagsVertical;
-
-            MegaLabel? upgradeLabel = screen.GetNodeOrNull<MegaLabel>("%ShowUpgradeLabel");
-            MegaLabel? cleanLabel = null;
-            if (upgradeLabel?.Duplicate(0) is MegaLabel duplicatedLabel)
+            var cleanTickbox = new NTickbox
             {
-                duplicatedLabel.UniqueNameInOwner = false;
-                duplicatedLabel.Name = "CleanArtLabel";
-                if (upgradeLabel.GetParent() != upgradeTickbox)
-                {
-                    duplicatedLabel.Position = new Vector2(MathF.Max(upgradeTickbox.Size.X, 48f) + 12f, 0f);
-                }
-                cleanTickbox.AddChild(duplicatedLabel);
-                cleanLabel = duplicatedLabel;
+                Name = "FullArtSpireCleanArtTickbox",
+                FocusMode = Control.FocusModeEnum.All,
+                AnchorLeft = upgradeTickbox.AnchorLeft,
+                AnchorTop = upgradeTickbox.AnchorTop,
+                AnchorRight = upgradeTickbox.AnchorRight,
+                AnchorBottom = upgradeTickbox.AnchorBottom,
+                OffsetLeft = upgradeTickbox.OffsetLeft,
+                OffsetTop = upgradeTickbox.OffsetTop,
+                OffsetRight = upgradeTickbox.OffsetRight,
+                OffsetBottom = upgradeTickbox.OffsetBottom,
+                Scale = upgradeTickbox.Scale,
+                PivotOffset = upgradeTickbox.PivotOffset,
+                SizeFlagsHorizontal = upgradeTickbox.SizeFlagsHorizontal,
+                SizeFlagsVertical = upgradeTickbox.SizeFlagsVertical,
+            };
+            created = cleanTickbox;
+
+            var row = new HBoxContainer { Name = "Row", MouseFilter = Control.MouseFilterEnum.Ignore };
+            row.AddThemeConstantOverride("separation", upgradeTickbox.GetThemeConstant("separation", "HBoxContainer"));
+            if (upgradeTickbox.Get("alignment").VariantType == Variant.Type.Int)
+                row.Alignment = (BoxContainer.AlignmentMode)upgradeTickbox.Get("alignment").AsInt32();
+            cleanTickbox.AddChild(row);
+            row.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+
+            var visuals = (Control)visualsSource.Duplicate((int)copyFlags);
+            visuals.Name = "TickboxVisuals";
+            // Own hover shader, so hovering one box does not light up both.
+            if (visualsSource.Material?.Duplicate() is Material material) visuals.Material = material;
+            row.AddChild(visuals);
+            visuals.Owner = cleanTickbox;
+            visuals.UniqueNameInOwner = true;
+
+            MegaLabel? cleanLabel = null;
+            if (labelSource?.Duplicate((int)copyFlags) is MegaLabel label)
+            {
+                label.UniqueNameInOwner = false;
+                label.Name = "CleanArtLabel";
+                row.AddChild(label);
+                cleanLabel = label;
             }
+            IgnoreMouse(row);
 
             parent.AddChild(cleanTickbox);
             cleanLabel?.SetTextAutoSize("Clean Art (V)");
@@ -212,10 +237,20 @@ internal static class CleanArtViewPatch
             cleanTickbox.Visible = false;
             cleanTickbox.MouseFilter = Control.MouseFilterEnum.Ignore;
             cleanTickbox.Disable();
+            if (!_loggedToggle)
+            {
+                _loggedToggle = true;
+                GD.Print($"[{ModIdentity.ModId}] Added the Clean Art toggle to the inspect screen.");
+            }
             return cleanTickbox;
         }
         catch (Exception ex)
         {
+            if (created is not null && GodotObject.IsInstanceValid(created))
+            {
+                if (created.IsInsideTree()) created.QueueFree();
+                else created.Free();
+            }
             if (!_warnedToggle)
             {
                 _warnedToggle = true;
@@ -223,5 +258,25 @@ internal static class CleanArtViewPatch
             }
             return null;
         }
+    }
+
+    // Clicks go to the tickbox itself (NClickableControl._GuiInput), never to
+    // the copied visuals or label.
+    private static void IgnoreMouse(Node node)
+    {
+        if (node is Control control) control.MouseFilter = Control.MouseFilterEnum.Ignore;
+        foreach (Node child in node.GetChildren()) IgnoreMouse(child);
+    }
+
+    // The row fills a plain Control, so size the tickbox to the row (at least
+    // as tall as the game's box): the whole row is the click target, as on
+    // the game's box, and both rows line up.
+    private static void FitToRow(NTickbox tickbox, Control upgradeTickbox)
+    {
+        if (tickbox.GetNodeOrNull<Control>("Row") is not { } row) return;
+        Vector2 min = row.GetCombinedMinimumSize();
+        var size = new Vector2(min.X, MathF.Max(min.Y, upgradeTickbox.Size.Y));
+        if (tickbox.CustomMinimumSize != size) tickbox.CustomMinimumSize = size;
+        if (tickbox.Size != size) tickbox.Size = size;
     }
 }

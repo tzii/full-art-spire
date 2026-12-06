@@ -88,6 +88,11 @@ internal static class GameApiTests
         Require(typeof(MegaCrit.Sts2.Core.Nodes.Screens.NInspectCardScreen).GetField("_upgradeTickbox", Instance)?.FieldType
             == typeof(MegaCrit.Sts2.Core.Nodes.CommonUi.NTickbox),
             "NInspectCardScreen._upgradeTickbox must remain an NTickbox field for the clean art toggle");
+        Require(typeof(MegaCrit.Sts2.Core.Nodes.CommonUi.NTickbox).GetConstructor(Type.EmptyTypes) is not null,
+            "NTickbox must keep a public parameterless constructor: the clean art toggle is built with new NTickbox()");
+        Require(typeof(MegaCrit.Sts2.Core.Nodes.CommonUi.NTickbox).GetMethod("ConnectSignals", Instance)?.DeclaringType
+            == typeof(MegaCrit.Sts2.Core.Nodes.CommonUi.NTickbox),
+            "NTickbox.ConnectSignals must still resolve %TickboxVisuals itself for the clean art toggle");
 
         string assembly = typeof(NCard).Assembly.Location;
         using var stream = File.OpenRead(assembly);

@@ -10,7 +10,7 @@ Players: get the mod from the Steam Workshop or Nexus Mods, or download
 [30-second trailer](https://www.youtube.com/watch?v=L7VRYHN1NZk) or browse
 interactive card previews, in-game footage and screenshots on the
 [showcase site](https://tzii.github.io/full-art-spire/). It needs
-[BaseLib](https://github.com/Alchyr/BaseLib-StS2). The 1.0.0 candidate covers 719 cards across 12 packs: all
+[BaseLib](https://github.com/Alchyr/BaseLib-StS2). Version 1.0.0 covers 719 cards across 12 packs: all
 577 of the main game and every new card of the v0.113.1–v0.114.0 public beta
 (the Fool's full deck including Twin Shot and Optimism, plus the 50 other beta
 cards).
@@ -21,10 +21,11 @@ code home. The artwork is made in a separate, private art repository; packs
 arrive here as build inputs, so this repository holds no card art. Releases
 attach the complete mod, every card included.
 
-Status: 1.0.0 is being prepared for release. It includes 545 reworked cards,
-a master Enable full art setting, a Clean Art (V) toggle and hold-V view during
-card inspection, upgraded-card shine, an optional classic title banner, and live
-hand raise from 0 to 100 px. The new artwork and runtime are undergoing in-game QA. Tried in game
+Status: 1.0.0 brings 545 reworked cards, a master Enable full art setting, a
+Clean Art (V) toggle and hold-V view during card inspection, upgraded-card
+shine, an optional classic title banner, and live hand raise from 0 to 100 px.
+Checked in game on 2026-12-06 (v0.114.0 beta): settings, pack switches, the
+Compendium, combat, rewards, the shop and the upgrade preview. Tried in game
 for 0.4.0 (v0.113.1 beta): the rename, with
 detection of an installed 0.3.x and import of its settings, every pack
 (including the Fool's), and switching packs live without a restart. Not yet

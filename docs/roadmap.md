@@ -65,6 +65,11 @@ pending), as the v2 pack `megacrit.beta_v0113`:
 - colorless (2): `MyShinies`, `TheBall`;
 - quest (1): `Dowsing`; status (1): `Sadness`.
 
+1.0.0 (2026-12-06) ships all 719 in 12 packs, with the beta pack folded into
+its pools. It was checked in game on v0.114.0 (settings, pack switches, the
+Compendium, combat, rewards, the shop and the upgrade preview, on a sample of
+cards rather than each one).
+
 No curse is missing. Not checked here: portraits Mega Crit changed for cards
 that already have full art, whose extensions may need a redo.
 

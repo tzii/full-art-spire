@@ -9,7 +9,7 @@
 - Upgraded-card sheen and glints in Rarity Showcase (on by default and visible when toggling View Upgrades).
 - Classic title banner is optional and off by default. Raise hand supports 0–100 px and applies live, including Restore defaults.
 - Regenerated GPU texture variants with the existing quality checks and lossless PNG fallbacks.
-- In-game verification of this release is in progress.
+- Checked in game on the v0.114.0 public beta.
 
 ## 0.4.1 - every beta card
 
