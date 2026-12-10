@@ -40,7 +40,7 @@ card frame, adds Simplified Chinese settings with a Language · 语言 switch at
 the top of the settings page, and shows card art sooner the first time a
 character's cards appear. It reuses the 1.0.0 card art byte for byte, so the
 update should be about 0.2 MB. Checked in game on 2026-12-10 (v0.114.0 beta):
-the depth border and the settings page.
+the depth border, the settings page and the Compendium's first load.
 
 ## Layout
 

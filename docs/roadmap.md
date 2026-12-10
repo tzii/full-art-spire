@@ -75,7 +75,8 @@ that already have full art, whose extensions may need a redo.
 
 ## 1.1.0 — Clean Edges + 中文
 
-Two requests from the Workshop comments after 1.0, prepared 2026-12-09:
+Two requests from the Workshop comments after 1.0, prepared 2026-12-09 and
+released 2026-12-10 on the Workshop, Nexus and GitHub:
 
 - **Depth-layer border.** The layer shader drew an inset trim line and a
   darker band around the background plate of every layered card
@@ -106,9 +107,10 @@ Two requests from the Workshop comments after 1.0, prepared 2026-12-09:
   art and layers in the same frame (at most 600 ms wait, then flat first).
 
 Checked in game on 2026-12-10 (v0.114.0 beta): no border with Depth Layers at
-full tilt, and the settings page with the language row. Pending: the loading
-change in game, the language switch in both directions with Chinese fonts,
-and the Workshop subscribe-and-update test (release step 4.9).
+full tilt, the settings page with the language row, and the Compendium's first
+load (art and depth together, no pop). Not yet checked: the language switch in
+both directions with Chinese fonts, and the Workshop subscribe-and-update test
+(release step 4.9: settings surviving the update, Steam's download size).
 
 Not in 1.1: more placement work or another frame option. A lighter build than
 the 2.19 GB download gets its own benchmark, without holding up 1.1.
