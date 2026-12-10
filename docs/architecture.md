@@ -91,7 +91,12 @@ skips effects inside known external viewports.
   load in order and newer frames go first, so a new grid fills from the top
   and rows scrolled into view beat rows scrolled past. Single textures and
   layer sets have separate workers: a new layer set is decompressed and
-  pixel-checked, which is slow, and the card shows its flat art meanwhile.
+  pixel-checked, which is slow, and must not hold up plain texture loads.
+- `RevealHold`: a card whose art and depth layers are both still loading keeps
+  its native portrait until both are in, then shows them in the same frame, so
+  the character does not shift a moment after the flat art appears. The hold
+  lasts at most 600 ms (then flat art first, depth when ready) and never
+  applies to a card whose art is already loaded.
 - `LayerVerdictStore`: layer sets that passed the check are remembered in
   `user://full_art_spire/layer-checks.json` as SHA-256 hashes of their file
   identity (paths, sizes, write times, GPU variant hashes, layer spec and the

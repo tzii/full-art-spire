@@ -69,6 +69,7 @@ internal static class PortraitPatch
     private static void FreedToPoolPostfix(NCard __instance)
     {
         PendingArtRefresh.Forget(__instance);
+        Reveal.Forget(__instance.GetInstanceId());
         EffectOverlayManager.Forget(__instance);
         LayeredCardRenderer.Clear(__instance);
     }
@@ -142,7 +143,13 @@ internal static class PortraitPatch
     private static bool HasFullArtEntry(string cardId)
         => FullArtPackRegistry.TryGetCard(cardId, out FullArtCardEntry? entry) && entry is { PreserveOriginalLayout: false };
 
-    // While the art loads in the background the native portrait stays.
+    // Short enough that a slow load still shows flat art soon; long enough for
+    // a screenful of cards whose layer checks are already known.
+    private const ulong RevealHoldMilliseconds = 600;
+    private static readonly RevealHold Reveal = new(RevealHoldMilliseconds);
+
+    // While the art loads in the background the native portrait stays. A card
+    // with depth layers waits for them too, so they appear together.
     private static bool TryGetReplacementTexture(NCard cardNode, string cardId, out Texture2D? texture)
     {
         texture = null;
@@ -150,12 +157,20 @@ internal static class PortraitPatch
             && entry is not null
             && !entry.PreserveOriginalLayout))
             return false;
-        if (TextureCache.BackgroundLoading && LayerPolicy.TryDecide(entry, FullArtModConfig.EnableLayeredCards,
-            cardNode.Visibility == MegaCrit.Sts2.Core.Entities.UI.ModelVisibility.Visible,
-            FullArtModConfig.LayerDepth, out _))
-            LayeredCardRenderer.Preload(entry);
+        bool layersPending = TextureCache.BackgroundLoading && LayerPolicy.TryDecide(entry,
+            FullArtModConfig.EnableLayeredCards, cardNode.Visibility == MegaCrit.Sts2.Core.Entities.UI.ModelVisibility.Visible,
+            FullArtModConfig.LayerDepth, out _) && LayeredCardRenderer.Preload(entry);
         TextureState state = TextureCache.Request(entry.Art, out texture);
         if (state == TextureState.Pending) PendingArtRefresh.Track(cardNode);
+        // A card reloading with its art cached shows it at once, as before; one
+        // whose art is still loading waits until art and layers are both in.
+        if (Reveal.ShouldWait(cardNode.GetInstanceId(), cardId, layersPending, state == TextureState.Ready,
+                Time.GetTicksMsec()))
+        {
+            PendingArtRefresh.Track(cardNode);
+            texture = null;
+            return false;
+        }
         return state == TextureState.Ready;
     }
 }

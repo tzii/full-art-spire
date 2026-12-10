@@ -98,9 +98,12 @@ Two requests from the Workshop comments after 1.0, prepared 2026-12-09:
   a card's flat art waited for its whole layer set to be decompressed and
   pixel-checked on two workers, and the grid's last-created (off-screen) rows
   ran first. Now a frame's requests load in order (newer frames still first),
-  layer sets have their own workers so flat art never waits behind them, and
-  passed layer checks are kept in `user://full_art_spire/layer-checks.json`
-  (hashed keys of the exact files), so each card is checked once.
+  layer sets have their own workers so plain loads never wait behind them,
+  and passed layer checks are kept in `user://full_art_spire/layer-checks.json`
+  (hashed keys of the exact files), so each card is checked once. A second
+  in-game check showed the art loading fast but the character popping a moment
+  later, when its layers arrived after the flat art; `RevealHold` now shows
+  art and layers in the same frame (at most 600 ms wait, then flat first).
 
 Checked in game on 2026-12-10 (v0.114.0 beta): no border with Depth Layers at
 full tilt, and the settings page with the language row. Pending: the loading

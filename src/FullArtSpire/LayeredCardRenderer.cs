@@ -141,7 +141,12 @@ internal static class LayeredCardRenderer
     private readonly record struct LayerSpec(LayerRegistration? Registration, bool UseMask, bool SourceIsArt, string Channel);
 
     // Queue a complete layer set before the flat path requests the same source.
-    internal static void Preload(FullArtCardEntry entry) => LoadTextures(entry, out _, out _);
+    /// <returns>True while the layers are still loading or being checked.</returns>
+    internal static bool Preload(FullArtCardEntry entry)
+    {
+        LoadTextures(entry, out _, out bool pending);
+        return pending;
+    }
 
     private static LayerTextures? LoadTextures(FullArtCardEntry entry, out string key, out bool pending)
     {
