@@ -108,9 +108,10 @@ released 2026-12-10 on the Workshop, Nexus and GitHub:
 
 Checked in game on 2026-12-10 (v0.114.0 beta): no border with Depth Layers at
 full tilt, the settings page with the language row, and the Compendium's first
-load (art and depth together, no pop). Not yet checked: the language switch in
-both directions with Chinese fonts, and the Workshop subscribe-and-update test
-(release step 4.9: settings surviving the update, Steam's download size).
+load (art and depth together, no pop). After release, also checked: the
+language switch in both directions (Chinese text shows with no missing-glyph
+boxes), and the Workshop update (release step 4.9): Steam's download was small
+and the settings survived the update.
 
 Not in 1.1: more placement work or another frame option. A lighter build than
 the 2.19 GB download gets its own benchmark, without holding up 1.1.
