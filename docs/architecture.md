@@ -87,7 +87,17 @@ skips effects inside known external viewports.
   `EffectFinishSelector`, `RarityShowcase` + `CardEffectShader.gdshader`:
   rarity finishes (satin → prismatic), pointer follow, Reduced Motion.
 - `TextureCache` (LRU), `BackgroundLoader`, `PendingArtRefresh`: texture loading
-  off the main thread and refresh when it lands.
+  off the main thread and refresh when it lands. Requests made in one frame
+  load in order and newer frames go first, so a new grid fills from the top
+  and rows scrolled into view beat rows scrolled past. Single textures and
+  layer sets have separate workers: a new layer set is decompressed and
+  pixel-checked, which is slow, and the card shows its flat art meanwhile.
+- `LayerVerdictStore`: layer sets that passed the check are remembered in
+  `user://full_art_spire/layer-checks.json` as SHA-256 hashes of their file
+  identity (paths, sizes, write times, GPU variant hashes, layer spec and the
+  compressed-texture setting), so each card is checked once rather than every
+  session. Only passes are stored; bump `RulesVersion` when admission rules
+  change.
 - `GpuTextureVariants`: optional `gpu-textures.audit` at the mod root binds
   pre-compressed DDS variants to source PNG hashes.
 

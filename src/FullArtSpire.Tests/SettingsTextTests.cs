@@ -105,6 +105,13 @@ internal static class SettingsTextTests
             Require(SettingsText.Entries[languageKey + suffix] == SettingsText.ChineseEntries[languageKey + suffix]
                     && SettingsText.Entries[languageKey + suffix].Contains("语言"),
                 "the language switch reads the same, in both languages, whichever is shown");
+        Require(SettingsText.Entries[$"{languageKey}.{SettingsLanguage.Auto}"] == "Game language"
+                && SettingsText.ChineseEntries[$"{languageKey}.{SettingsLanguage.Auto}"] == "跟随游戏",
+            "the game-language choice is short and in the page's language, so it fits the dropdown");
+        foreach (var entries in new[] { SettingsText.Entries, SettingsText.ChineseEntries })
+            Require(entries[$"{languageKey}.{SettingsLanguage.English}"] == "English"
+                    && entries[$"{languageKey}.{SettingsLanguage.SimplifiedChinese}"] == "简体中文",
+                "each language is listed under its own name on both pages");
         Require(typeof(FullArtModConfig).GetProperty(nameof(FullArtModConfig.SettingsLanguage))!
                 .GetCustomAttribute<ConfigIgnoreRestoreDefaultsAttribute>() is not null,
             "Restore defaults keeps the page language");

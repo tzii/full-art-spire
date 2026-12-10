@@ -20,9 +20,16 @@ internal static class TextureCache
     // ImageTexture.CreateFromImage stays on the main thread, within a budget.
     private const int Workers = 2;
     private const double UploadBudgetMilliseconds = 4;
-    private static readonly BackgroundLoader<string, DecodedImages> Loader = new(Workers, StringComparer.OrdinalIgnoreCase);
-    // Paths that a pending layer-set job will deliver; single requests wait for it.
-    private static readonly Dictionary<string, int> Claimed = new(StringComparer.OrdinalIgnoreCase);
+    // A new layer set is also decompressed and scanned for its check, which takes
+    // many times longer than loading one texture. Sets get their own workers so
+    // flat art never waits behind them: a card shows its art first and gains
+    // depth once its layers pass.
+    private static readonly int SetWorkers = System.Environment.ProcessorCount >= 8 ? 2 : 1;
+    // Requests made in one frame load in order, so a new grid fills from the top.
+    private static readonly BackgroundLoader<string, DecodedImages> Loader =
+        new(Workers, StringComparer.OrdinalIgnoreCase, batchClock: Engine.GetProcessFrames);
+    private static readonly BackgroundLoader<string, DecodedImages> SetLoader =
+        new(SetWorkers, StringComparer.OrdinalIgnoreCase, batchClock: Engine.GetProcessFrames);
     private static ulong _pumpTreeId;
     private static bool _gpuSetting = FullArtModConfig.GpuCompressedTextures;
 
@@ -39,7 +46,7 @@ internal static class TextureCache
     internal static event Action? Delivered;
 
     internal static bool BackgroundLoading => FullArtModConfig.BackgroundTextureLoading;
-    internal static int PendingCount => Loader.PendingCount;
+    internal static int PendingCount => Loader.PendingCount + SetLoader.PendingCount;
     // Main-thread cost of background results: texture uploads and verdicts.
     internal static double UploadMilliseconds { get; private set; }
 
@@ -57,7 +64,7 @@ internal static class TextureCache
     {
         Cache.Clear();
         Loader.Invalidate();
-        Claimed.Clear();
+        SetLoader.Invalidate();
     }
 
     internal static bool TryGetTexture(FullArtCardEntry entry, out Texture2D? texture)
@@ -94,11 +101,10 @@ internal static class TextureCache
             return texture is null ? TextureState.Failed : TextureState.Ready;
         if (!BackgroundLoading || !EnsurePump())
             return LoadResolved(artPath, out texture) ? TextureState.Ready : TextureState.Failed;
-        if (!Claimed.ContainsKey(artPath))
-        {
-            string[] paths = { artPath };
-            Loader.Request(artPath, () => Decode(paths, null), (images, error) => Deliver(paths, images, error, null));
-        }
+        // Not held back by a pending layer set with the same file: that set
+        // waits for its check, and the card should show its art before then.
+        string[] paths = { artPath };
+        Loader.Request(artPath, () => Decode(paths, null), (images, error) => Deliver(paths, images, error, null));
         return TextureState.Pending;
     }
 
@@ -106,33 +112,15 @@ internal static class TextureCache
     internal static bool TryGetCached(string artPath, out Texture2D? texture)
         => Cache.TryGetValue(artPath, out texture);
 
-    /// <summary>Decodes all paths once on a worker, runs <paramref name="validate"/>
+    /// <summary>Decodes all paths once on a set worker, runs <paramref name="validate"/>
     /// on their base-level images there, then delivers uncached textures and
     /// the verdict (null for valid) together on the main thread.</summary>
     /// <returns>False when background loading is unavailable.</returns>
     internal static bool RequestSet(string key, string[] paths, Func<Image?[], string?> validate, Action<string?> verdict)
     {
         if (!BackgroundLoading || !EnsurePump()) return false;
-        string[] claimed = paths.Where(path => !Cache.ContainsKey(path)).ToArray();
-        if (Loader.Request(key, () => Decode(paths, validate), (images, error) =>
-            {
-                Release(claimed);
-                Deliver(paths, images, error, verdict);
-            }))
-        {
-            foreach (string path in claimed) Claimed[path] = Claimed.GetValueOrDefault(path) + 1;
-        }
+        SetLoader.Request(key, () => Decode(paths, validate), (images, error) => Deliver(paths, images, error, verdict));
         return true;
-    }
-
-    private static void Release(string[] paths)
-    {
-        foreach (string path in paths)
-        {
-            if (!Claimed.TryGetValue(path, out int count)) continue;
-            if (count <= 1) Claimed.Remove(path);
-            else Claimed[path] = count - 1;
-        }
     }
 
     private static bool LoadResolved(string artPath, out Texture2D? texture)
@@ -251,9 +239,12 @@ internal static class TextureCache
     private static void Pump()
     {
         var clock = Stopwatch.StartNew();
-        int delivered = Loader.Drain(() => clock.Elapsed.TotalMilliseconds < UploadBudgetMilliseconds);
+        bool WithinBudget() => clock.Elapsed.TotalMilliseconds < UploadBudgetMilliseconds;
+        // Single textures first: they are what a waiting card shows.
+        int delivered = Loader.Drain(WithinBudget);
+        delivered += SetLoader.Drain(WithinBudget);
         if (delivered > 0) UploadMilliseconds += clock.Elapsed.TotalMilliseconds;
         // Idle frames also notify, so a card left waiting by Invalidate retries.
-        if (delivered > 0 || Loader.PendingCount == 0) Delivered?.Invoke();
+        if (delivered > 0 || PendingCount == 0) Delivered?.Invoke();
     }
 }

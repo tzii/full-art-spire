@@ -17,6 +17,7 @@ try
     GameApiTests.Run();
     FullArtSpire.Tests.LruCacheTests.Run();
     FullArtSpire.Tests.BackgroundLoaderTests.Run();
+    FullArtSpire.Tests.LayerVerdictStoreTests.Run();
     FullArtSpire.Tests.LegacyMigrationTests.Run();
     FullArtSpire.Tests.PackDiscoveryTests.Run();
     LayerPolicyTests.Run();

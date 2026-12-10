@@ -17,6 +17,9 @@ internal static class LayeredCardRenderer
     // Survives texture eviction: an unchanged file set (same paths, sizes and
     // write times) needs no second GPU readback and pixel scan.
     private static readonly LruCache<string, bool> FileValidationCache = new(1024, StringComparer.Ordinal);
+    // Passes from earlier sessions, so a card is decompressed and scanned once.
+    private static LayerVerdictStore? _verdicts;
+    private static bool _verdictSaveScheduled;
     // Seconds^-1 for easing layer motion toward the pointer target.
     private const float PointerResponse = 10f;
     private static readonly LruCache<string, bool> Warnings = new(128, StringComparer.OrdinalIgnoreCase);
@@ -203,6 +206,11 @@ internal static class LayeredCardRenderer
             ValidationCache.Set(validationKey, valid);
             return valid ? textures : null;
         }
+        if (fileKey is not null && PassedBefore(fileKey))
+        {
+            ValidationCache.Set(validationKey, true);
+            return textures;
+        }
         try
         {
             using Image background = backgroundTexture!.GetImage();
@@ -217,7 +225,7 @@ internal static class LayeredCardRenderer
             valid = false;
         }
         ValidationCache.Set(validationKey, valid);
-        if (fileKey is not null) FileValidationCache.Set(fileKey, valid);
+        if (fileKey is not null) RecordVerdict(fileKey, valid);
         return valid ? textures : null;
     }
 
@@ -242,7 +250,7 @@ internal static class LayeredCardRenderer
             WarnOnce(key, $"Layered card file missing: {key.Replace('\n', ' ')}");
             return null;
         }
-        if (!FileValidationCache.TryGetValue(fileKey, out bool valid))
+        if (!FileValidationCache.TryGetValue(fileKey, out bool valid) && !(valid = PassedBefore(fileKey)))
         {
             string[] paths = spec.UseMask
                 ? new[] { backgroundPath, foregroundPath, maskPath }
@@ -255,7 +263,7 @@ internal static class LayeredCardRenderer
                 },
                 error =>
                 {
-                    FileValidationCache.Set(fileKey, error is null);
+                    RecordVerdict(fileKey, error is null);
                     if (error is not null) WarnOnce(warningKey, $"Could not load layered card {backgroundPath}: {error}");
                 });
             return null;
@@ -346,6 +354,58 @@ internal static class LayeredCardRenderer
             builder.Append(textureKey).Append('|');
         }
         return builder.Append(spec).ToString();
+    }
+
+    // The stored key also names the texture source setting: a pass for the
+    // compressed variants says nothing about the original PNGs.
+    private static string StoredKey(string fileKey)
+        => (FullArtModConfig.GpuCompressedTextures ? "gpu|" : "png|") + fileKey;
+
+    private static LayerVerdictStore? Verdicts
+    {
+        get
+        {
+            if (_verdicts is not null) return _verdicts;
+            try
+            {
+                _verdicts = new LayerVerdictStore(Path.Combine(OS.GetUserDataDir(), ModIdentity.UserDataFolder,
+                    LayerVerdictStore.FileName));
+            }
+            catch (Exception ex)
+            {
+                WarnOnce("verdict-store", $"Layer checks will not be remembered: {ex.Message}");
+            }
+            return _verdicts;
+        }
+    }
+
+    private static bool PassedBefore(string fileKey)
+    {
+        if (Verdicts?.HasPassed(StoredKey(fileKey)) != true) return false;
+        FileValidationCache.Set(fileKey, true);
+        return true;
+    }
+
+    private static void RecordVerdict(string fileKey, bool valid)
+    {
+        FileValidationCache.Set(fileKey, valid);
+        if (!valid || Verdicts is not { } verdicts) return;
+        verdicts.RememberPass(StoredKey(fileKey));
+        // One write a few seconds after a burst of new passes, not one per card.
+        if (_verdictSaveScheduled) return;
+        if (Engine.GetMainLoop() is SceneTree tree)
+        {
+            _verdictSaveScheduled = true;
+            tree.CreateTimer(3.0).Timeout += SaveVerdicts;
+        }
+        else SaveVerdicts();
+    }
+
+    private static void SaveVerdicts()
+    {
+        _verdictSaveScheduled = false;
+        try { _verdicts?.Save(); }
+        catch (Exception ex) { WarnOnce("verdict-save", $"Could not save layer checks: {ex.Message}"); }
     }
 
     private static TextureRect Create(TextureRect portrait)

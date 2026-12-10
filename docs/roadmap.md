@@ -93,8 +93,19 @@ Two requests from the Workshop comments after 1.0, prepared 2026-12-09:
   `tools/compare_receipts.py` (or `package_mod.py --compare-receipt`) reports
   this for every update; `--max-update-bytes` fails a build over a limit.
 
-Pending: the in-game pass (release step 4, including the language row and
-Chinese fonts) and the Workshop subscribe-and-update test (step 4.9).
+- **First-look loading** (from the in-game check). Opening a character in
+  the Compendium for the first time showed the native portraits for a moment:
+  a card's flat art waited for its whole layer set to be decompressed and
+  pixel-checked on two workers, and the grid's last-created (off-screen) rows
+  ran first. Now a frame's requests load in order (newer frames still first),
+  layer sets have their own workers so flat art never waits behind them, and
+  passed layer checks are kept in `user://full_art_spire/layer-checks.json`
+  (hashed keys of the exact files), so each card is checked once.
+
+Checked in game on 2026-12-10 (v0.114.0 beta): no border with Depth Layers at
+full tilt, and the settings page with the language row. Pending: the loading
+change in game, the language switch in both directions with Chinese fonts,
+and the Workshop subscribe-and-update test (release step 4.9).
 
 Not in 1.1: more placement work or another frame option. A lighter build than
 the 2.19 GB download gets its own benchmark, without holding up 1.1.

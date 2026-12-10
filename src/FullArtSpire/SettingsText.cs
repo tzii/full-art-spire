@@ -232,7 +232,8 @@ internal static class SettingsText
                 + "报告保存在游戏用户文件夹中的 full_art_spire/card-reports.jsonl。"));
 
         string language = Key(nameof(FullArtModConfig.SettingsLanguage));
-        e[$"{language}.{SettingsLanguage.Auto}"] = "Game language · 跟随游戏";
+        // Each language names itself, so either reader finds theirs in the list.
+        e[$"{language}.{SettingsLanguage.Auto}"] = L("Game language", "跟随游戏");
         e[$"{language}.{SettingsLanguage.English}"] = "English";
         e[$"{language}.{SettingsLanguage.SimplifiedChinese}"] = "简体中文";
 
