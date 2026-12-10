@@ -38,11 +38,11 @@
   maintainer played a full run with it (reported 2026-11-20). Its art is
   plain PNG, without GPU variants; the art repo can add them later.
 - Steam Workshop from day one, alongside Nexus and GitHub Releases.
-  **Done in code (2026-11-20), nothing uploaded yet:** `package_mod.py
-  --workshop` stages the workspace for Mega Crit's uploader from `store/`
-  (text, settings with BaseLib's item 3737335127 as a dependency, an 864 px
-  preview at 402 KB). How the game loads the mod from the Workshop folder is
-  untried (`docs/release.md`, step 4.7).
+  **Done (2026-11-20):** `package_mod.py --workshop` stages the workspace for
+  Mega Crit's uploader from `store/` (text, settings with BaseLib's item
+  3737335127 as a dependency, an 864 px preview at 402 KB); the item is
+  3843203948. A clean subscription and an update through the Workshop are
+  still untried (`docs/release.md`, step 4.9).
 
 ## Art coverage
 
@@ -72,6 +72,32 @@ cards rather than each one).
 
 No curse is missing. Not checked here: portraits Mega Crit changed for cards
 that already have full art, whose extensions may need a redo.
+
+## 1.1.0 — Clean Edges + 中文
+
+Two requests from the Workshop comments after 1.0, prepared 2026-12-09:
+
+- **Depth-layer border.** The layer shader drew an inset trim line and a
+  darker band around the background plate of every layered card
+  (`frame_inset` and an edge vignette), which a player saw as a faint gray
+  border. One shader change removes both; no mask needed patching.
+  `frame_inset` is still parsed and range-checked. Headless renders of the
+  shader (Wah Sweep, Honing, pointer at full tilt): the brightness step
+  across the old line falls from about 40 to under 2 (0–255), and the edge
+  band matches the flat art. Before/after GIF in `dist/1.1.0-media/`.
+- **Chinese settings.** Every label, hover tip, preset, finish and pack name
+  in Simplified Chinese, with a **Language · 语言** row at the top of the page
+  (see `docs/architecture.md`).
+- **Update size.** Packaged from the 1.0.0 release folder, 1.1.0 changes 4
+  of 2288 files (DLL, manifest, changelog, layer shader; about 0.2 MB).
+  `tools/compare_receipts.py` (or `package_mod.py --compare-receipt`) reports
+  this for every update; `--max-update-bytes` fails a build over a limit.
+
+Pending: the in-game pass (release step 4, including the language row and
+Chinese fonts) and the Workshop subscribe-and-update test (step 4.9).
+
+Not in 1.1: more placement work or another frame option. A lighter build than
+the 2.19 GB download gets its own benchmark, without holding up 1.1.
 
 ## Phase 2 — pack authors and modded characters
 

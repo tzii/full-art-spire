@@ -8,7 +8,7 @@ internal readonly record struct LayerRegistration(LayerCanvas Source, LayerCanva
 internal readonly record struct LayerDecision(
     float Depth, float BackgroundShift, float ForegroundShift,
     float ForegroundScale, float SubjectScale, float SubjectOffsetX, float SubjectOffsetY,
-    float ShadowStrength, float FrameInset);
+    float ShadowStrength);
 
 internal static class LayerPolicy
 {
@@ -38,6 +38,8 @@ internal static class LayerPolicy
             || !InRange(layers.SubjectOffsetX, -0.5f, 0.5f)
             || !InRange(layers.SubjectOffsetY, -0.5f, 0.5f)
             || !InRange(layers.ShadowStrength, 0f, 0.5f)
+            // frame_inset draws nothing since 1.1.0 but keeps its range, so a
+            // pack that fell back to flat art before still does.
             || !InRange(layers.FrameInset, 0.025f, 0.10f)
             || !float.IsFinite(globalDepth))
             return false;
@@ -45,7 +47,7 @@ internal static class LayerPolicy
         decision = new(layers.Depth * Math.Clamp(globalDepth, 0f, 1f),
             layers.BackgroundShift, layers.ForegroundShift,
             layers.ForegroundScale, layers.SubjectScale, layers.SubjectOffsetX, layers.SubjectOffsetY,
-            layers.ShadowStrength, layers.FrameInset);
+            layers.ShadowStrength);
         return true;
     }
 

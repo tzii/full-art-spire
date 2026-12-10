@@ -1,6 +1,13 @@
 {
   "title": "Full Art Spire",
-  "tags": ["Cards"],
-  "dependencies": [3737335127],
+  "tags": [
+    "Cards",
+    "Cosmetics",
+    "Art",
+    "Visual"
+  ],
+  "dependencies": [
+    3737335127
+  ],
   "contentDescriptors": []
 }

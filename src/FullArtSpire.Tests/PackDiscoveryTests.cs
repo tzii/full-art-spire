@@ -129,7 +129,7 @@ internal static class PackDiscoveryTests
         DiscoveredPack nulls = result.Packs[1];
         Require(nulls.Name == "a.nulls" && nulls.Version == "" && nulls.Credits == "" && nulls.Cards.Count == 1,
             "null optional fields read as empty");
-        Require(FullArtModConfig.PackLabel(nulls) == "a.nulls", "a pack without name or version is labelled by its id");
+        Require(SettingsText.PackLabel(nulls) == "a.nulls", "a pack without name or version is labelled by its id");
         Require(result.Warnings.Count == 10, $"each rejection is reported once; got {result.Warnings.Count}: {string.Join(" | ", result.Warnings)}");
     }
 

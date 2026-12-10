@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using FullArtSpire;
 
 internal static class LayerPolicyTests
@@ -17,8 +18,8 @@ internal static class LayerPolicyTests
         Require(decision.SubjectScale == 1f && decision.SubjectOffsetX == 0f && decision.SubjectOffsetY == 0f,
             "legacy metadata retains identity subject placement");
         Require(decision.BackgroundShift == 0.010f && decision.ForegroundShift == 0.022f
-            && decision.ForegroundScale == 1.035f && decision.ShadowStrength == 0.28f && decision.FrameInset == 0.055f,
-            "legacy motion, shadow, and trim defaults remain unchanged");
+            && decision.ForegroundScale == 1.035f && decision.ShadowStrength == 0.28f,
+            "legacy motion and shadow defaults remain unchanged");
         Require(LayerPolicy.TryDecide(entry, true, true, 0f, out decision) && decision.Depth == 0f,
             "zero depth retains a static separated composition");
         Require(LayerPolicy.TryDecide(entry, true, true, 9f, out decision) && decision.Depth == 1f,
@@ -120,6 +121,7 @@ internal static class LayerPolicyTests
         TestMasks(layers, entry);
         TestCanvases();
         TestRegistration();
+        ShaderContractTests();
         Console.WriteLine("Layered card policy tests passed");
     }
 
@@ -278,6 +280,27 @@ internal static class LayerPolicyTests
         Require(!LayerPolicy.TryDecide(entry with { Layers = layers }, true, true, 1f, out var decision),
             $"{message} must fall back to flat art");
         Require(decision == default, $"{message} must not leak an invalid shader decision");
+    }
+
+    // Every parameter the runtime sets is a uniform in one of the shipped shaders;
+    // a name left behind after a shader change would be set to nothing.
+    private static void ShaderContractTests()
+    {
+        string? root = AppContext.BaseDirectory;
+        while (root is not null && !File.Exists(Path.Combine(root, "FullArtSpire.sln"))) root = Path.GetDirectoryName(root);
+        Require(root is not null, "the repository is found from the test binaries");
+        string folder = Path.Combine(root!, "src", "FullArtSpire");
+        string layer = File.ReadAllText(Path.Combine(folder, "Shaders", "CardLayerShader.gdshader"));
+        string effect = File.ReadAllText(Path.Combine(folder, "Shaders", "CardEffectShader.gdshader"));
+        var uniform = new Regex(@"\buniform\s+(?:(?:lowp|mediump|highp)\s+)?\w+\s+(\w+)");
+        var uniforms = uniform.Matches(layer + "\n" + effect).Select(m => m.Groups[1].Value).ToHashSet(StringComparer.Ordinal);
+        var names = Regex.Matches(File.ReadAllText(Path.Combine(folder, "ShaderNames.cs")), @"StringName \w+ = ""(\w+)""")
+            .Select(m => m.Groups[1].Value).ToList();
+        Require(names.Count >= 20 && uniforms.Count >= 20, $"shader names and uniforms are read ({names.Count}, {uniforms.Count})");
+        foreach (string name in names)
+            Require(uniforms.Contains(name), $"ShaderNames.{name} is a uniform of a shipped shader");
+        Require(!uniform.Matches(layer).Any(m => m.Groups[1].Value == "frame_inset"),
+            "the layer shader draws no inset trim (removed in 1.1.0)");
     }
 
     private static void Require(bool value, string message)

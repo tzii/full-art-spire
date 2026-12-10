@@ -29,7 +29,6 @@ internal static class ShaderNames
     internal static readonly StringName SubjectOffsetY = "subject_offset_y";
     internal static readonly StringName ShadowStrength = "shadow_strength";
     internal static readonly StringName PopStrength = "pop_strength";
-    internal static readonly StringName FrameInset = "frame_inset";
 
     // The finish overlay samples the same eased subject UV as the depth shader;
     // these are copied from one to the other every frame.

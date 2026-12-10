@@ -81,6 +81,11 @@ internal static class CleanArtViewPatch
 
             if (canClean)
             {
+                // The settings language may have changed since the screen was
+                // built; re-label before sizing the row to the text.
+                if (!cleanTickbox.Visible && cleanTickbox.GetNodeOrNull<MegaLabel>("Row/CleanArtLabel") is { } label
+                    && label.Text != SettingsText.CleanArtLabel)
+                    label.SetTextAutoSize(SettingsText.CleanArtLabel);
                 FitToRow(cleanTickbox, upgradeTickbox);
                 if (!cleanTickbox.Visible)
                 {
@@ -232,7 +237,7 @@ internal static class CleanArtViewPatch
             IgnoreMouse(row);
 
             parent.AddChild(cleanTickbox);
-            cleanLabel?.SetTextAutoSize("Clean Art (V)");
+            cleanLabel?.SetTextAutoSize(SettingsText.CleanArtLabel);
             cleanTickbox.IsTicked = false;
             cleanTickbox.Visible = false;
             cleanTickbox.MouseFilter = Control.MouseFilterEnum.Ignore;

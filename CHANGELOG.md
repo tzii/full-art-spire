@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.0 - Clean Edges + 中文
+
+- Fix: with Depth Layers on, cards no longer show a faint gray-gold line and darker band just inside the card frame. The depth background now reaches the frame the way the flat art does. One shader change covers every layered card; no art was redrawn.
+- Settings in Simplified Chinese (简体中文): every option, hover tip, preset, finish and pack name, plus the Clean Art (V) toggle. A Language · 语言 switch sits at the top of the settings page (Game language, English, 简体中文). Game language picks Chinese when the game runs in Chinese. Option labels use the game's own Chinese fonts, even while the game itself is in English. Restore defaults keeps your language choice.
+- Fix: BaseLib's Mod Configuration list names the mod "Full Art Spire" instead of "FullArtSpire".
+- Small update: the 1.0 card art ships unchanged at the same paths, so Steam should download only the few changed files.
+- Your settings carry over unchanged.
+- The 1.1 changes are tested with unit tests and headless renders of the mod's shader, not yet checked in game.
+
 ## 1.0.0
 
 - 719 full-art cards across 12 character and pool packs, including all cards of the v0.113.1–v0.114.0 public beta folded into their matching pools.

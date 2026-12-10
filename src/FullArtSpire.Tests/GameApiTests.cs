@@ -94,6 +94,27 @@ internal static class GameApiTests
             == typeof(MegaCrit.Sts2.Core.Nodes.CommonUi.NTickbox),
             "NTickbox.ConnectSignals must still resolve %TickboxVisuals itself for the clean art toggle");
 
+        // SettingsText installs the page text right after the game loads its own
+        // (mods start first), follows the game's language and borrows its
+        // Chinese fonts; the page is rebuilt through BaseLib's LoadModConfig.
+        MethodInfo? locInitialize = typeof(MegaCrit.Sts2.Core.Localization.LocManager).GetMethod("Initialize",
+            BindingFlags.Public | BindingFlags.Static, Type.EmptyTypes);
+        Require(locInitialize is not null && locInitialize.ReturnType == typeof(void),
+            "LocManager.Initialize() must remain a static Harmony target for installing the settings text");
+        Require(typeof(MegaCrit.Sts2.Core.Localization.LocManager).GetProperty("Language")?.PropertyType == typeof(string),
+            "LocManager.Language must remain a string language code");
+        Require(MegaCrit.Sts2.Core.Localization.LocManager.Languages.Contains(FullArtSpire.SettingsText.Chinese),
+            "the game must still offer Simplified Chinese as zhs");
+        Require(typeof(MegaCrit.Sts2.Core.Localization.Fonts.FontManager).GetMethod("GetSubstituteFont",
+                BindingFlags.Public | BindingFlags.Static,
+                new[] { typeof(string), typeof(MegaCrit.Sts2.Core.Localization.Fonts.FontType) })?.ReturnType == typeof(Font),
+            "FontManager.GetSubstituteFont(string, FontType) must remain for the Chinese settings font");
+        Require(MegaCrit.Sts2.Core.Localization.Fonts.FontManager.NeedsFontSubstitution(FullArtSpire.SettingsText.Chinese),
+            "the game must still substitute fonts for zhs");
+        Require(typeof(BaseLib.Config.UI.NModConfigSubmenu).GetMethod("LoadModConfig", Instance,
+                new[] { typeof(BaseLib.Config.ModConfig) }) is not null,
+            "BaseLib NModConfigSubmenu.LoadModConfig(ModConfig) rebuilds the page after a language switch");
+
         string assembly = typeof(NCard).Assembly.Location;
         using var stream = File.OpenRead(assembly);
         Console.WriteLine($"Game render API contracts passed: {assembly}, sha256={Convert.ToHexStringLower(SHA256.HashData(stream))}");

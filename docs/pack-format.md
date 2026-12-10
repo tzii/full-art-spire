@@ -21,7 +21,7 @@ Per card:
 | `art` | yes | Relative PNG path under the mod folder |
 | `canonical_asset_name`, `display_name`, `pool` | no | Labels for logs and reports |
 | `preserve_original_layout` | no | `true` keeps the game's normal frame |
-| `layers` | no | `background`, `foreground`, `foreground_mask`, `foreground_mask_channel` (`red`), `finish_mask`, `registration`, `depth` (1.0), `background_shift` (0.010), `foreground_shift` (0.022), `foreground_scale` (1.035), `subject_scale` (1), `subject_offset_x`/`_y` (0), `shadow_strength` (0.28), `frame_inset` (0.055) |
+| `layers` | no | `background`, `foreground`, `foreground_mask`, `foreground_mask_channel` (`red`), `finish_mask`, `registration`, `depth` (1.0), `background_shift` (0.010), `foreground_shift` (0.022), `foreground_scale` (1.035), `subject_scale` (1), `subject_offset_x`/`_y` (0), `shadow_strength` (0.28), `frame_inset` (0.055; accepted and range-checked, draws nothing since 1.1.0) |
 | `effects` | no | `surface`, `rarity_policy` (`rare_first`), `mask`, `effect_mask`, `protection_mask`, `permission_mask`, `intensity` (1.0), `phase_seed` |
 
 All paths are relative, use `/`, and must resolve inside the mod folder.

@@ -35,6 +35,11 @@ tried in game: loading from the Steam Workshop folder, and packs from other
 mods or the player's folder (pack format v2). Whether other mods' cards render
 like the base game's still needs a pilot. See [docs/roadmap.md](docs/roadmap.md).
 
+1.1.0 (prepared, not yet checked in game) removes the faint gray border that
+Depth Layers drew just inside the card frame, and adds Simplified Chinese
+settings with a Language · 语言 switch at the top of the settings page. It
+reuses the 1.0.0 card art byte for byte, so the update should be about 0.2 MB.
+
 ## Layout
 
 ```text
@@ -44,6 +49,7 @@ src/FullArtSpire.Tests/       unit tests (custom runner; needs the game's DLLs)
 src/Sts2PathDiscovery.props   finds the Slay the Spire 2 install for builds
 tools/package_mod.py          assembles the mod folder and zip (stdlib Python; Pillow for --optimize-png)
 tools/validate_pack.py        pack and mod folder validator (stdlib Python)
+tools/compare_receipts.py     what an update makes players download (stdlib Python)
 tools/tests/                  tests for the Python tools
 mod/                          mod manifest shipped next to the DLL
 store/                        Workshop and Nexus page text, Workshop settings and preview image

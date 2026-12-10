@@ -18,8 +18,9 @@ art repository; this repository adds the runtime and assembles the mod folder.
   and the BaseLib package version in `src/FullArtSpire/FullArtSpire.csproj`
   must equal that `min_version`.
 - **Store text:** card counts, game versions and features in
-  `mod/full_art_spire.json` (shown in game), `store/workshop-description.bbcode`
-  and `store/nexus-description.bbcode` match the release.
+  `mod/full_art_spire.json` (shown in game), `store/workshop-description.bbcode`,
+  `store/workshop-description.schinese.bbcode` and
+  `store/nexus-description.bbcode` match the release.
 
 ## 2. Build and test
 
@@ -72,6 +73,16 @@ python tools/package_mod.py --build --zip --workshop --optimize-png --strip-cont
   optimized folder again carries it over. The art repo's own files are never
   touched, even with `--hardlink`.
 - `dist/` is ignored by git. The script refuses to write into a game install.
+- **Update size:** the receipt records every file's hash and size. For an
+  update, add `--compare-receipt dist/<previous>/package-receipt.json` and a
+  limit such as `--max-update-bytes 50000000` (the run fails above it), or run
+  `python tools/compare_receipts.py <old receipt> <new receipt> --list`
+  afterwards. Steam sends only files whose bytes changed, so build from the
+  previous release's pack source: an update that changes only the runtime
+  should list the DLL, manifest, changelog and shaders, and art folders only
+  for cards whose art was revised. 1.1.0 against 1.0.0: 4 of 2288 files,
+  about 0.2 MB. Hundreds of changed images mean the art was re-exported and
+  every player downloads it again.
 
 Then validate the result; warnings are worth reading, issues block the release:
 
@@ -143,6 +154,9 @@ batch, pool, and search results. Select **All batches** to review across batches
    sample of every pool. Inspect a card and hold V to check the art is unobstructed;
    release V, switch cards and close inspection to check restoration. Compare
    upgraded and ordinary cards with the upgrade finish boost on and off.
+   With Depth Layers on, move the pointer to each corner of an inspected card:
+   no gray line or darker band shows just inside the frame (compare with
+   Depth Layers off).
 6. **Card frame & hand layout:**
    - Switch **Classic title banner** on and off with the Compendium and a combat
      hand open: mapped cards swap between the Ancient flame banner and the
@@ -154,16 +168,30 @@ batch, pool, and search results. Select **All batches** to review across batches
      hovered and dragged cards keep a clear lift; drag to 0 and test **Restore
      defaults** (including after restarting with a saved non-zero value) to
      confirm resting cards drop back immediately.
-7. With a pack from another mod or the player folder (when one exists): it
+7. **Settings language:** with the game in English, switch **Language · 语言**
+   to 简体中文 and back. The page rebuilds at once: labels, group titles,
+   dropdown entries, hover tips, pack names and the Clean Art (V) toggle change,
+   Chinese characters render in labels and hover tips (no boxes), and the other
+   settings keep their
+   values. Restore defaults keeps the language. Set the game to 简体中文 with
+   the row on Game language: the page is Chinese.
+8. With a pack from another mod or the player folder (when one exists): it
    loads, and its overrides appear in the log.
-8. **From the Workshop** (after the private upload in step 5): remove the
-   copied `full_art_spire/` from `mods/`, subscribe to the private item, and
-   check that Steam pulls in BaseLib, the mod loads from the Workshop folder,
-   and steps 3 to 6 still hold.
+9. **From the Workshop** (after the private upload in step 5):
+   - Clean start: remove `full_art_spire/` and BaseLib from `mods/` and
+     unsubscribe from both, then subscribe to the item alone. Steam must offer
+     BaseLib as a required item. The mod loads from the Workshop folder (its
+     log path) and steps 3 to 7 still hold.
+   - Update: change a few settings (a slider, a pack switch, the language),
+     publish the next build to the item, let Steam update it and restart. The
+     settings are unchanged (they live in the game's user data, under
+     `mod_configs/`, not in the mod folder).
+   - Update size: Steam's Downloads page shows about what
+     `compare_receipts.py` reported (section 3), not the full mod.
 
 ## 5. Publish
 
-The Workshop item goes up first, private, so step 4.7 can run on it before
+The Workshop item goes up first, private, so step 4.9 can run on it before
 anything is public.
 
 **Steam Workshop**
@@ -177,7 +205,9 @@ anything is public.
    `dist/<version>/workshop/mod_id.txt`. Copy it to `store/workshop-item-id.txt`
    and commit it, or the next release creates a second item.
 4. On the item's Steam page: check the text, image and BaseLib under Required
-   items; add gallery images; run step 4.7; then set it public.
+   items; add gallery images; paste `store/workshop-description.schinese.bbcode`
+   as the Simplified Chinese description (the uploader sets only the English
+   one; `--workshop` checks its length); run step 4.9; then set it public.
 
 **Nexus Mods**
 

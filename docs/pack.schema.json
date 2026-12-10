@@ -103,7 +103,7 @@
         "subject_offset_x": { "type": "number", "minimum": -0.5, "maximum": 0.5 },
         "subject_offset_y": { "type": "number", "minimum": -0.5, "maximum": 0.5 },
         "shadow_strength": { "type": "number", "minimum": 0, "maximum": 0.5 },
-        "frame_inset": { "type": "number", "minimum": 0.025, "maximum": 0.1 }
+        "frame_inset": { "type": "number", "minimum": 0.025, "maximum": 0.1, "description": "Accepted for older packs; draws nothing since 1.1.0." }
       }
     },
     "canvas": {

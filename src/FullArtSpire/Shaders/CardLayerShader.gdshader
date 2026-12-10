@@ -22,7 +22,6 @@ uniform float subject_scale : hint_range(0.25, 1.5) = 1.0;
 uniform float subject_offset_x : hint_range(-0.5, 0.5) = 0.0;
 uniform float subject_offset_y : hint_range(-0.5, 0.5) = 0.0;
 uniform float shadow_strength = 0.28;
-uniform float frame_inset = 0.055;
 
 varying vec4 card_modulate;
 
@@ -71,17 +70,8 @@ void fragment() {
         background = texture(background_texture, clamp(plate_uv, vec2(0.001), vec2(0.999))).rgb;
     }
 
-    vec2 edge_distance = min(UV, vec2(1.0) - UV);
-    float edge = min(edge_distance.x, edge_distance.y);
-    float frame_distance = abs(edge - frame_inset);
-    float aa = max(fwidth(edge), 0.0005);
-    float frame = 1.0 - smoothstep(0.0025, 0.0025 + aa, frame_distance);
-    float outer_well = 1.0 - smoothstep(frame_inset - 0.004, frame_inset + 0.015, edge);
-    background *= 1.0 - outer_well * 0.28;
-    // The inset trim is beneath the foreground, so limbs and props break its
-    // silhouette without crossing native cost/title/description UI or clipping.
-    vec3 trim = mix(vec3(0.42, 0.49, 0.48), vec3(0.84, 0.78, 0.59), UV.x * 0.35 + (1.0 - UV.y) * 0.65);
-    background = mix(background, trim, frame * 0.80);
+    // No inset trim or darkened edge band: the plate reaches the card frame
+    // just as the flat art does (1.1.0; players saw the trim as a gray border).
     // Atmospheric recession: the plate loses a little saturation and light.
     float recede = 0.24 * pop;
     float plate_luma = dot(background, vec3(0.299, 0.587, 0.114));

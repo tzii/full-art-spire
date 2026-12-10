@@ -101,6 +101,9 @@ class PackageTests(unittest.TestCase):
         self.assertEqual(1, receipt["gpu_variants"])
         self.assertEqual(hashlib.sha256(self.dll.read_bytes()).hexdigest(), receipt["runtime"]["dll_sha256"])
         self.assertEqual(receipt["file_count"], len(receipt["files"]))
+        self.assertEqual(set(receipt["files"]), set(receipt["file_bytes"]))
+        self.assertEqual(receipt["installed_bytes"], sum(receipt["file_bytes"].values()))
+        self.assertEqual(len(b"strike-png"), receipt["file_bytes"]["art/strike.png"])
 
     def test_version_override(self) -> None:
         receipt = self.package(self.mod_source(), version="0.4.0-rc1")

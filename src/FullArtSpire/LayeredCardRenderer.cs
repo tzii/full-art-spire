@@ -90,7 +90,6 @@ internal static class LayeredCardRenderer
             material.SetShaderParameter(ShaderNames.SubjectOffsetX, decision.SubjectOffsetX);
             material.SetShaderParameter(ShaderNames.SubjectOffsetY, decision.SubjectOffsetY);
             material.SetShaderParameter(ShaderNames.ShadowStrength, decision.ShadowStrength);
-            material.SetShaderParameter(ShaderNames.FrameInset, decision.FrameInset);
             material.SetShaderParameter(ShaderNames.PopStrength, Math.Clamp(FullArtModConfig.SubjectPop, 0f, 1f));
             overlay.Material = material;
             overlay.SetMeta(LayerKeyMeta, layerKey);

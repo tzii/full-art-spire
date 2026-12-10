@@ -1,6 +1,7 @@
 using BaseLib.Config;
 using BaseLib.Extensions;
 using Godot;
+using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
 
 namespace FullArtSpire;
 
@@ -21,6 +22,12 @@ public class FullArtModConfig : SimpleModConfig
     [ConfigHideInUI]
     [ConfigIgnoreRestoreDefaults]
     public static bool LegacyPackSelectionImported { get; set; } = false;
+
+    // The page's language. Built by hand at the very top of the page, labelled
+    // in both languages; a reading preference, so Restore defaults keeps it.
+    [ConfigHideInUI]
+    [ConfigIgnoreRestoreDefaults]
+    public static SettingsLanguage SettingsLanguage { get; set; } = SettingsLanguage.Auto;
 
     // Rows appear in declaration order; [ConfigSection] starts a group. Labels,
     // group titles and hover tips are in SettingsText. Saved settings are keyed
@@ -184,8 +191,11 @@ public class FullArtModConfig : SimpleModConfig
 
     public override void SetupConfigUI(Control optionContainer)
     {
-        // Labels and hover tips come from the game's settings_ui table.
+        // Labels and hover tips come from the game's settings_ui table, in the
+        // page's language.
+        _page = optionContainer;
         SettingsText.Install();
+        AddLanguageSwitch(optionContainer);
         AddVersionLine(optionContainer);
         optionContainer.AddChild(GenerateOptionFromProperty(typeof(FullArtModConfig).GetProperty(nameof(EnableFullArt))!));
         try
@@ -202,6 +212,89 @@ public class FullArtModConfig : SimpleModConfig
         AddAdvancedSection(optionContainer);
         AddRestoreDefaultsButton(optionContainer);
         SetupFocusNeighbors(optionContainer);
+        SettingsText.ApplyPageFont(optionContainer);
+        // Again next frame, for rows BaseLib or the game add deferred.
+        Callable.From(() =>
+        {
+            if (GodotObject.IsInstanceValid(optionContainer)) SettingsText.ApplyPageFont(optionContainer);
+        }).CallDeferred();
+    }
+
+    // English / 简体中文 at the top, so nobody has to read the other language to
+    // find it. A change re-labels the page at once by having BaseLib rebuild it.
+    private void AddLanguageSwitch(Control optionContainer)
+    {
+        optionContainer.AddChild(GenerateOptionFromProperty(typeof(FullArtModConfig).GetProperty(nameof(SettingsLanguage))!));
+        string shown = SettingsText.Language;
+        bool rebuildQueued = false;
+        EventHandler update = (_, _) =>
+        {
+            if (SettingsText.Language == shown || !GodotObject.IsInstanceValid(optionContainer)) return;
+            shown = SettingsText.Language;
+            // Hover tips (pack tips included) read the table when shown, so they
+            // switch even if the page cannot be rebuilt.
+            SettingsText.Install();
+            if (rebuildQueued) return;
+            rebuildQueued = true;
+            Callable.From(() =>
+            {
+                rebuildQueued = false;
+                RebuildPage(optionContainer);
+            }).CallDeferred();
+        };
+        ConfigChanged += update;
+        optionContainer.TreeExiting += () => ConfigChanged -= update;
+    }
+
+    // The page built last, for putting focus back after a rebuild.
+    private Control? _page;
+
+    private void FocusPage()
+    {
+        try
+        {
+            if (_page is { } page && GodotObject.IsInstanceValid(page) && page.IsInsideTree())
+                page.FindFirstFocusable()?.TryGrabFocus();
+        }
+        catch (Exception ex)
+        {
+            GD.PushWarning($"{ModIdentity.LogPrefix} Could not focus the rebuilt page: {ex.Message}");
+        }
+    }
+
+    private static readonly System.Reflection.MethodInfo? LoadModConfigMethod = typeof(BaseLib.Config.UI.NModConfigSubmenu)
+        .GetMethod("LoadModConfig", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic,
+            null, new[] { typeof(ModConfig) }, null);
+
+    // BaseLib builds the page in its private LoadModConfig, which saves this
+    // config, frees the old rows and calls SetupConfigUI again. Without it the
+    // labels switch the next time the page opens.
+    private void RebuildPage(Control optionContainer)
+    {
+        try
+        {
+            // A page already being replaced (another mod picked, the menu closed) stays so.
+            if (!GodotObject.IsInstanceValid(optionContainer) || !optionContainer.IsInsideTree()
+                || optionContainer.IsQueuedForDeletion()) return;
+            for (Node? node = optionContainer.GetParent(); node is not null; node = node.GetParent())
+            {
+                if (node is not BaseLib.Config.UI.NModConfigSubmenu submenu) continue;
+                if (LoadModConfigMethod is null)
+                {
+                    GD.PushWarning($"{ModIdentity.LogPrefix} This BaseLib cannot rebuild the page; the new language shows when it is reopened.");
+                    return;
+                }
+                LoadModConfigMethod.Invoke(submenu, new object[] { this });
+                // BaseLib focuses a page only after a click in its mod list. Put a
+                // controller or keyboard player back on the language row.
+                Callable.From(FocusPage).CallDeferred();
+                return;
+            }
+        }
+        catch (Exception ex)
+        {
+            GD.PushWarning($"{ModIdentity.LogPrefix} Could not re-label the page; reopen it to see the new language: {ex.InnerException?.Message ?? ex.Message}");
+        }
     }
 
     private void AddVersionLine(Control optionContainer)
@@ -232,8 +325,7 @@ public class FullArtModConfig : SimpleModConfig
     internal static string VersionLine()
     {
         int packs = EnableFullArt ? FullArtPackRegistry.Packs.Count(pack => pack.SkipReason is null && !DisabledPackIds().Contains(pack.Id)) : 0;
-        return $"Version {ModVersion.Current} · {FullArtPackRegistry.ActiveCardCount} cards with full art "
-            + $"from {packs} {(packs == 1 ? "pack" : "packs")}";
+        return SettingsText.VersionLine(ModVersion.Current, FullArtPackRegistry.ActiveCardCount, packs);
     }
 
     private void AddPackSection(Control optionContainer)
@@ -267,7 +359,7 @@ public class FullArtModConfig : SimpleModConfig
     private void AddPackRow(Control container, PackToggleProperty property, DiscoveredPack pack)
     {
         var tickbox = CreateRawTickboxControl(property);
-        string label = PackLabel(pack).Replace("[", "[lb]");
+        string label = SettingsText.PackLabel(pack).Replace("[", "[lb]");
         var row = new BaseLib.Config.UI.NConfigOptionRow(ModPrefix, property.Name, CreateRawLabelControl(label, 28), tickbox);
         tickbox.ClearFocusNeighbors();
         try
@@ -297,16 +389,5 @@ public class FullArtModConfig : SimpleModConfig
 
             content.AddChild(GenerateOptionFromProperty(typeof(FullArtModConfig).GetProperty(AdvancedSettings[i])!));
         }
-    }
-
-    internal static string PackLabel(DiscoveredPack pack)
-    {
-        string name = pack.Version.Length == 0 ? pack.Name : $"{pack.Name} {pack.Version}";
-        return pack.Source switch
-        {
-            PackSource.Mod => $"{name} (from {pack.SourceModId})",
-            PackSource.Player => $"{name} (your pack)",
-            _ => name,
-        };
     }
 }

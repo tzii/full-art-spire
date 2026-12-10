@@ -110,17 +110,38 @@ are keyed by property name, so names never change.
 
 Text: BaseLib reads labels, group titles, dropdown entries and hover tips
 (`[ConfigHoverTipsByDefault]`) from the game's `settings_ui` table, normally
-filled from a mod's `.pck`. The mod ships none; `SettingsText` merges English
-entries into the loaded table at startup and on every locale change. A test
-checks every visible option has a label and a hover tip.
+filled from a mod's `.pck`. The mod ships none; `SettingsText` holds the text
+in English and Simplified Chinese (1.1.0) and merges one language into the
+loaded table. Mods start before the game loads its text, so a postfix on
+`LocManager.Initialize` merges it as soon as the table exists (before BaseLib
+lists the mod by its `mod_title`); it is merged again on every locale change
+and whenever the page is built. The hidden `SettingsLanguage` setting (Auto,
+English, Simplified Chinese; kept by Restore defaults) picks the language;
+Auto follows the game (Chinese for `zhs` and `zht`). The mod title is the same
+in both languages, because BaseLib finds its highlighted list entry by title.
+Tests check that every visible option has a label and a hover tip in both
+languages, that both have the same keys, and that no text has braces
+(SmartFormat reads it).
 
-Page: `FullArtModConfig` overrides `SetupConfigUI`: a version line (the
+Page: `FullArtModConfig` overrides `SetupConfigUI`: the bilingual
+**Language · 语言** row, a version line (the
 manifest version, read back from the game's mod list, and the live card
 count), the **Card packs** group, the generated groups, then an **Advanced**
 group built by hand so it starts collapsed. Each pack switch is BaseLib's own
 `NConfigTickbox` bound to a `PackToggleProperty`, a synthetic bool
 `PropertyInfo` that reads and writes the hidden `DisabledPacks` setting
 (comma-separated ids). BaseLib saves it on change.
+Changing the language row merges the other language and, one frame later,
+rebuilds the page through BaseLib's private `NModConfigSubmenu.LoadModConfig`
+(it saves, frees the old rows and calls `SetupConfigUI` again); if a BaseLib
+update removes it, only a warning is logged and the page switches when next
+opened. A rebuild starts at the top with groups at their default state (the
+language row is the first row), and a controller or keyboard player is put
+back on it. When the page is Chinese but the game is not, the page's labels get
+the game's own Chinese fonts (`FontManager.GetSubstituteFont("zhs", …)`),
+which the game otherwise applies only when it runs in Chinese. Hover tips are
+built by the game outside the page and keep its font; Godot's system font
+fallback draws their Chinese, as it does for the game's own language menu.
 
 Switches apply while the game runs. On BaseLib's `ConfigChanged` (a tickbox)
 or `OnConfigReloaded` (Restore defaults), `FullArtPackRegistry.ApplySwitches`

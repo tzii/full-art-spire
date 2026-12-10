@@ -47,6 +47,9 @@ from dataclasses import dataclass, field
 from functools import partial
 from pathlib import Path, PurePosixPath
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # compare_receipts sits next to this script
+import compare_receipts  # noqa: E402
+
 REPO = Path(__file__).resolve().parents[1]
 MOD_ID = "full_art_spire"
 DLL_NAME = "FullArtSpire.dll"
@@ -57,6 +60,8 @@ CHANGELOG = REPO / "CHANGELOG.md"
 STORE = REPO / "store"
 WORKSHOP_CONFIG = "workshop.json"
 WORKSHOP_DESCRIPTION = "workshop-description.bbcode"
+# Pasted by hand as the item's Simplified Chinese description; checked, not uploaded.
+WORKSHOP_DESCRIPTION_SCHINESE = "workshop-description.schinese.bbcode"
 WORKSHOP_IMAGE = "workshop-image.png"
 WORKSHOP_ITEM_ID = "workshop-item-id.txt"
 # The workshop.json fields Mega Crit's uploader reads (github.com/megacrit/sts2-mod-uploader)
@@ -494,6 +499,8 @@ def assemble(sources: list[Path], dll: Path, version: str | None, output: Path, 
         "file_count": len(shipped),
         "installed_bytes": sum(path.stat().st_size for path in shipped),
         "files": {path.relative_to(stage).as_posix(): sha256(path) for path in shipped},
+        # Sizes let compare_receipts.py estimate the update download without the folder.
+        "file_bytes": {path.relative_to(stage).as_posix(): path.stat().st_size for path in shipped},
     }
 
 
@@ -523,6 +530,11 @@ def read_store(store: Path = STORE) -> Store:
     if not description or len(description) > STEAM_TEXT_LIMIT:
         raise PackageError(f"{store / WORKSHOP_DESCRIPTION}: must be 1-{STEAM_TEXT_LIMIT} characters, "
                            f"is {len(description)}")
+    translated = store / WORKSHOP_DESCRIPTION_SCHINESE
+    if translated.is_file():
+        text = translated.read_text(encoding="utf-8").strip()
+        if not text or len(text) > STEAM_TEXT_LIMIT:
+            raise PackageError(f"{translated}: must be 1-{STEAM_TEXT_LIMIT} characters, is {len(text)}")
     image = store / WORKSHOP_IMAGE
     if not image.is_file() or image.read_bytes()[:len(PNG_SIGNATURE)] != PNG_SIGNATURE:
         raise PackageError(f"{image}: the uploader needs a PNG")
@@ -631,10 +643,19 @@ def main(argv: list[str] | None = None) -> int:
                         help="re-encode shipped PNGs losslessly, keeping identical pixels (needs Pillow)")
     parser.add_argument("--strip-content-credentials", action="store_true",
                         help="with --optimize-png, also re-encode PNGs carrying C2PA Content Credentials, removing them")
+    parser.add_argument("--compare-receipt", type=Path, metavar="OLD_RECEIPT",
+                        help="afterwards, report what players with that release download (tools/compare_receipts.py)")
+    parser.add_argument("--max-update-bytes", type=int,
+                        help="with --compare-receipt, exit 1 when the update sends more than this")
     args = parser.parse_args(argv)
     if args.strip_content_credentials and not args.optimize_png:
         parser.error("--strip-content-credentials needs --optimize-png")
+    if args.max_update_bytes is not None and not args.compare_receipt:
+        parser.error("--max-update-bytes needs --compare-receipt")
+    previous = comparison = None
     try:
+        if args.compare_receipt:
+            previous = compare_receipts.read_receipt(args.compare_receipt)  # Fail before the long build.
         if args.workshop:
             read_store()  # Fail before the long build and copy, not after.
         if args.build:
@@ -649,7 +670,9 @@ def main(argv: list[str] | None = None) -> int:
         if args.workshop:
             receipt["workshop"] = stage_workshop(output, receipt["version"])
         (output / "package-receipt.json").write_text(json.dumps(receipt, indent=1) + "\n", encoding="utf-8", newline="\n")
-    except (PackageError, subprocess.CalledProcessError) as error:
+        if previous is not None:
+            comparison = compare_receipts.compare(previous, receipt, output / MOD_ID)
+    except (PackageError, compare_receipts.ReceiptError, subprocess.CalledProcessError, OSError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
     print(f"{receipt['mod_id']} {receipt['version']}: {len(receipt['packs'])} packs, {receipt['cards']} cards, "
@@ -663,6 +686,11 @@ def main(argv: list[str] | None = None) -> int:
         item = receipt["workshop"]["item_id"]
         print(f"Workshop workspace: {output / 'workshop'} "
               + (f"(updates item {item})" if item else "(creates a new private item; save its ID afterwards)"))
+    if comparison is not None:
+        print(compare_receipts.report(comparison))
+        if args.max_update_bytes is not None and (error := compare_receipts.limit_error(comparison, args.max_update_bytes)):
+            print(f"error: {error} (the package is in {output}; do not upload it as is)", file=sys.stderr)
+            return 1
     if receipt["runtime"]["dirty"]:
         print("warning: built from a working tree with uncommitted changes", file=sys.stderr)
     return 0
