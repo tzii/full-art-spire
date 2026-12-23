@@ -118,8 +118,8 @@ the 2.19 GB download gets its own benchmark, without holding up 1.1.
 
 ## 1.2.0 — a switch for every card
 
-Prepared 2026-12-23 from the two Workshop comments after 1.1.0; not yet
-packaged, checked in game or released.
+Prepared 2026-12-23 from the two Workshop comments after 1.1.0. Packaged,
+validated and checked in game (below); not yet released.
 
 - **Per-card switches** (冷たい熱帯魚, 2026-12-16: other mods' art for single
   cards was taken over by this one). See `docs/architecture.md`, Settings.
@@ -130,7 +130,18 @@ packaged, checked in game or released.
   (simulated up to 56 cards). `FullArtLayout` repairs the state and logs which
   mods patch the same code; ask the reporter for their log or an F8 report.
 - **Found on the way:** the inspect screen replaced an Ancient card's full art
-  with Depth Layers off, and a missing art file was remembered for the session.
+  with Depth Layers off, a missing art file was remembered for the session, a
+  collapsing settings group left a hover tip on screen, and unseen cards could
+  show a flat block instead of blurred art.
+- **Review:** GLM 5.4 found nothing blocking; its three minor findings (repeated
+  disk checks for missing files, unlisted portrait patches, card lists not
+  following the supplying pack) and the unseen-card blur it noted are fixed.
+- **Checked in game (2026-12-23, v0.115.0, by an agent driving the game):** card
+  switches (list, count, saved choice, standard look in the Compendium and
+  inspect view with neighbours unchanged), Ancient inspect with Depth Layers off,
+  hover tips, language switch, Restore defaults, blurred unseen cards; no
+  "showed the standard frame" line. **Not checked:** card rewards and combat,
+  another mod's art on a switched-off card, a controller.
 
 Game v0.115.0 adds no cards; all Harmony patches apply to its assembly outside
 the game.
