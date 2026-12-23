@@ -16,7 +16,6 @@ internal static class PortraitPatch
     private static readonly FieldInfo? AncientPortraitField = typeof(NCard).GetField("_ancientPortrait", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
     // Per-refresh logging flooded godot.log; report each card type once.
     private static readonly HashSet<string> Reported = new(StringComparer.Ordinal);
-    private static readonly HashSet<string> MissedLayout = new(StringComparer.Ordinal);
     // The native portrait's own layout, kept on the TextureRect while full art
     // replaces it, so a card whose pack is switched off looks as the game made it.
     private static readonly StringName NativeStretchMeta = "full_art_spire_native_stretch";
@@ -56,11 +55,6 @@ internal static class PortraitPatch
         // UpdateVisuals call. Refresh the child before the next frame is drawn.
         LiveCardRefresh.MarkCurrent(__instance);
         ClassicBannerPatch.Apply(__instance);
-        string? cardId = __instance.Model?.GetType().FullName;
-        if (FullArtPackRegistry.HasReplacement(cardId)
-            && PortraitField?.GetValue(__instance) is TextureRect { Visible: true }
-            && MissedLayout.Add(cardId!))
-            GD.PushWarning($"[FullArtSpire] Full-art layout was not applied to {cardId}; it shows the standard frame.");
         TryReplacePortrait(__instance, PlacedContext(__instance));
     }
 
@@ -92,6 +86,7 @@ internal static class PortraitPatch
         CardModel? model = cardNode.Model;
         if (model is not null)
         {
+            FullArtLayout.Ensure(cardNode);
             string cardId = model.GetType().FullName ?? model.GetType().Name;
             if (TryGetReplacementTexture(cardNode, cardId, out Texture2D? texture) && texture is not null)
             {

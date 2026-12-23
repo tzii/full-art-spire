@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.0 - a switch for every card
+
+- A switch for every card. Individual cards, under Card packs in the settings, lists the cards of each pack by their in-game names. Switch a card off to show the game's own look, or the art another mod gives that card. Changes apply right away, including to cards on screen, and Restore defaults switches every card back on.
+- Fix: a card that shows the standard frame over its full art, in card rewards or the Compendium for example, gets its full-art frame back the next time it refreshes. The game log names any other mods that change the same card visuals, and F8 card reports include them.
+- Fix: inspecting an Ancient card with Depth Layers off shows its full art instead of the game's own portrait.
+- Fix: a card whose art file is missing for a moment, as during a Steam update, no longer keeps the standard frame until the game restarts.
+- Small update: the card art is unchanged.
+
 ## 1.1.0 - Clean Edges + 中文
 
 - Fix: with Depth Layers on, cards no longer show a faint gray-gold line and darker band just inside the card frame. The depth background now reaches the frame the way the flat art does. One shader change covers every layered card; no art was redrawn.

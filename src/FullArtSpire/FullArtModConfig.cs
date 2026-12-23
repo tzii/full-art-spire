@@ -17,6 +17,12 @@ public class FullArtModConfig : SimpleModConfig
     [ConfigHideInUI]
     public static string DisabledPacks { get; set; } = "";
 
+    // Runtime models (full .NET type names) of single cards the player switched
+    // back to the game's own look, comma-separated and sorted. They get no full
+    // art from any pack, which leaves them to other mods.
+    [ConfigHideInUI]
+    public static string DisabledCards { get; set; } = "";
+
     // Set once the packs a 0.3.x player had switched off have been copied into
     // DisabledPacks, so later launches respect the player's own switches.
     [ConfigHideInUI]
@@ -189,6 +195,35 @@ public class FullArtModConfig : SimpleModConfig
         }
     }
 
+    private static string _parsedDisabledCards = "";
+    private static HashSet<string> _disabledCardModels = new(StringComparer.OrdinalIgnoreCase);
+
+    internal static ISet<string> DisabledCardModels()
+    {
+        string current = DisabledCards ?? "";
+        if (!ReferenceEquals(current, _parsedDisabledCards))
+        {
+            _disabledCardModels = new HashSet<string>(
+                current.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
+                StringComparer.OrdinalIgnoreCase);
+            _parsedDisabledCards = current;
+        }
+
+        return _disabledCardModels;
+    }
+
+    internal static string FormatCardModels(IEnumerable<string> models)
+        => string.Join(",", models.Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(model => model, StringComparer.Ordinal));
+
+    internal static void SetCardEnabled(string runtimeModel, bool enabled)
+    {
+        var models = new HashSet<string>(DisabledCardModels(), StringComparer.OrdinalIgnoreCase);
+        if (enabled ? models.Remove(runtimeModel) : models.Add(runtimeModel))
+        {
+            DisabledCards = FormatCardModels(models);
+        }
+    }
+
     public override void SetupConfigUI(Control optionContainer)
     {
         // Labels and hover tips come from the game's settings_ui table, in the
@@ -206,6 +241,14 @@ public class FullArtModConfig : SimpleModConfig
         {
             // The rest of the page still works without the pack switches.
             GD.PushWarning($"[FullArtSpire] Could not add the pack switches: {ex}");
+        }
+        try
+        {
+            AddCardSection(optionContainer);
+        }
+        catch (Exception ex)
+        {
+            GD.PushWarning($"[FullArtSpire] Could not add the card switches: {ex}");
         }
 
         GenerateOptionsForAllProperties(optionContainer);
@@ -372,6 +415,98 @@ public class FullArtModConfig : SimpleModConfig
             GD.PushWarning($"[FullArtSpire] No hover tip for pack {pack.Id}: {ex.Message}");
         }
         container.AddChild(row);
+    }
+
+    // One switch per card, in a collapsed list per pack. A list is built when it
+    // is first opened: all 700-odd rows at once would make the page slow to open.
+    private void AddCardSection(Control optionContainer)
+    {
+        CardList[] lists = CardLists(FullArtPackRegistry.Packs);
+        if (lists.Length == 0) return;
+
+        var section = CreateCollapsibleSection(SettingsText.CardsSection, collapsedByDefault: true);
+        optionContainer.AddChild(section);
+        section.ContentContainer.AddChild(ConfigureNoteLabel(CreateRawLabelControl(SettingsText.CardsIntro, 24)));
+        foreach (CardList list in lists)
+        {
+            string title = SettingsText.CardListLabel(list.Pack, list.Cards.Count).Replace("[", "[lb]");
+            var packSection = CreateCollapsibleSection(title, collapsedByDefault: true);
+            section.ContentContainer.AddChild(packSection);
+            bool filled = false;
+            packSection.OnToggled += expanded =>
+            {
+                if (!expanded || filled) return;
+                filled = true;
+                try
+                {
+                    AddCardRows(packSection.ContentContainer, list.Cards);
+                    SettingsText.ApplyPageFont(packSection.ContentContainer);
+                    SetupFocusNeighbors(optionContainer);
+                }
+                catch (Exception ex)
+                {
+                    GD.PushWarning($"[FullArtSpire] Could not list the cards of {list.Pack.Id}: {ex}");
+                }
+            };
+        }
+    }
+
+    internal sealed record CardList(DiscoveredPack Pack, IReadOnlyList<FullArtCardEntry> Cards);
+
+    // Every card with full art once, under the pack listed first for it: a
+    // switch covers the card whichever pack supplies its art.
+    internal static CardList[] CardLists(IEnumerable<DiscoveredPack> packs)
+    {
+        var listed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        return packs.Where(pack => pack.SkipReason is null)
+            .OrderBy(pack => pack.Source)
+            .ThenBy(pack => pack.Name, StringComparer.OrdinalIgnoreCase)
+            .Select(pack => new CardList(pack, pack.Cards
+                .Where(card => !card.PreserveOriginalLayout && listed.Add(card.RuntimeModel)).ToArray()))
+            .Where(list => list.Cards.Count > 0)
+            .ToArray();
+    }
+
+    private void AddCardRows(Control container, IReadOnlyList<FullArtCardEntry> cards)
+    {
+        IReadOnlyDictionary<string, string> titles = GameCardTitles();
+        var named = cards
+            .Select(card => (Card: card, Name: titles.TryGetValue(card.RuntimeModel, out string? title)
+                ? title : SettingsText.CardName(card)))
+            .OrderBy(row => row.Name, StringComparer.CurrentCultureIgnoreCase);
+        foreach (var (card, name) in named)
+        {
+            var property = new CardToggleProperty(card.RuntimeModel);
+            var tickbox = CreateRawTickboxControl(property);
+            container.AddChild(new BaseLib.Config.UI.NConfigOptionRow(ModPrefix, property.Name,
+                CreateRawLabelControl(name.Replace("[", "[lb]"), 28), tickbox));
+            tickbox.ClearFocusNeighbors();
+        }
+    }
+
+    // Card names as the game shows them, in its language.
+    private static IReadOnlyDictionary<string, string> GameCardTitles()
+    {
+        var titles = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            foreach (MegaCrit.Sts2.Core.Models.CardModel card in MegaCrit.Sts2.Core.Models.ModelDb.AllCards)
+            {
+                try
+                {
+                    if (card.GetType().FullName is { } model && card.Title is { Length: > 0 } title) titles[model] = title;
+                }
+                catch
+                {
+                    // One card without a title keeps its name from the pack.
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            GD.PushWarning($"[FullArtSpire] Game card names unavailable; the list uses the packs' names: {ex.Message}");
+        }
+        return titles;
     }
 
     // Rarely needed switches, in a group that starts collapsed.

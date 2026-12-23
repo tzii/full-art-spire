@@ -67,7 +67,11 @@ Fixed names (mod id, cfg and settings file names, user-data folder, and their
 Harmony patches on the game's `NCard` (`UpdateVisuals`, `_EnterTree`, `Reload`,
 `OnFreedToPool`) and on `CardModel.Rarity` and `CardModel.AncientTextBg` (so
 spoofed Quest cards use the Skill text backing instead of the game's placeholder
-sprite). The card id is always `Model.GetType().FullName`, so any card built on
+sprite). `FullArtLayout.Ensure` runs before art is applied: a mapped card that
+still shows any part of the standard frame gets the Ancient layout set directly
+on its nodes, and the log names the other mods patching that code (once per
+card). `InspectPortraitPatch` reapplies full art after the inspect screen sets
+its large portrait, which otherwise replaces it on real Ancient cards. The card id is always `Model.GetType().FullName`, so any card built on
 `CardModel`, including modded ones, reaches the same code path. The rarity
 getter is briefly spoofed during reloads and library filtering so mapped cards
 use the full-art frame. When **Classic title banner** is enabled,
@@ -146,6 +150,11 @@ group built by hand so it starts collapsed. Each pack switch is BaseLib's own
 `NConfigTickbox` bound to a `PackToggleProperty`, a synthetic bool
 `PropertyInfo` that reads and writes the hidden `DisabledPacks` setting
 (comma-separated ids). BaseLib saves it on change.
+The **Individual cards** group holds one collapsed list per pack with a
+`CardToggleProperty` switch per card, backed by the hidden `DisabledCards`
+setting (comma-separated runtime models). A list's rows are built when it is
+first opened. A card switched off is left out of the plan whichever pack has it,
+so the game or another mod draws it.
 Changing the language row merges the other language and, one frame later,
 rebuilds the page through BaseLib's private `NModConfigSubmenu.LoadModConfig`
 (it saves, frees the old rows and calls `SetupConfigUI` again); if a BaseLib

@@ -67,6 +67,18 @@ internal static class GameApiTests
             && typeof(Material).IsAssignableFrom(bannerMat),
             "CardModel.BannerMaterial must remain a Material getter");
 
+        // FullArtLayout puts the Ancient layout back on a card showing the standard frame.
+        foreach (string part in FullArtSpire.FullArtLayout.StandardParts.Concat(FullArtSpire.FullArtLayout.AncientParts))
+            Require(typeof(NCard).GetField(part, Instance)?.FieldType is { } partType && typeof(CanvasItem).IsAssignableFrom(partType),
+                $"NCard.{part} must remain a CanvasItem field for layout repair");
+        Require(typeof(NCard).GetField("_portraitCanvasGroup", Instance)?.FieldType is { } groupType
+            && typeof(CanvasGroup).IsAssignableFrom(groupType),
+            "NCard._portraitCanvasGroup must remain a CanvasGroup field for layout repair");
+        // The inspect screen swaps in the large portrait after our patches ran.
+        Require(FullArtSpire.InspectPortraitPatch.Target()?.GetParameters() is { Length: 1 } portraitArgs
+            && portraitArgs[0].ParameterType == typeof(Texture2D),
+            "NCard.SetPortraitTexture(Texture2D) must remain for keeping full art on inspected Ancient cards");
+
         // HandLayout raises every resting slot through this one table lookup.
         Require(typeof(HandPosHelper).GetMethods(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)
                 .Count(m => m.Name == "GetPosition") == 1,

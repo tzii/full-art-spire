@@ -32,6 +32,7 @@ internal static class SettingsText
 {
     internal const string Prefix = "FULLARTSPIRE-";
     internal const string PacksSection = "PacksSection";
+    internal const string CardsSection = "CardsSection";
     internal const string AdvancedSection = "AdvancedSection";
     internal const string English = "eng";
     internal const string Chinese = "zhs";
@@ -100,6 +101,7 @@ internal static class SettingsText
         }
 
         Section(PacksSection, L("Card packs", "卡包"));
+        Section(CardsSection, L("Individual cards", "单卡开关"));
         Section("DepthSection", L("Depth", "景深"));
         Section("FinishesSection", L("Finishes", "卡面特效"));
         Section("FinishStrengthSection", L("Finish strength by screen", "各界面特效强度"));
@@ -279,6 +281,19 @@ internal static class SettingsText
     internal static string PacksIntro => L(
         "Switch a pack off to show the game's own art for its cards. Changes apply right away.",
         "关闭某个卡包后，其中的卡牌会显示游戏原画。改动立即生效。");
+
+    internal static string CardsIntro => L(
+        "Switch a single card off to show the game's own look, or the art another mod gives that card. Open a pack to see "
+        + "its cards. Changes apply right away.",
+        "关闭某张卡牌后，它会显示游戏原本的样子，或其他模组为它提供的卡图。展开卡包即可查看其中的卡牌。改动立即生效。");
+
+    internal static string CardListLabel(DiscoveredPack pack, int cards)
+        => L($"{PackLabel(pack)} ({cards})", $"{PackLabel(pack)}（{cards}）");
+
+    // The pack's name for a card the game has no title for.
+    internal static string CardName(FullArtCardEntry card)
+        => !string.IsNullOrWhiteSpace(card.DisplayName) ? card.DisplayName
+            : card.RuntimeModel[(card.RuntimeModel.LastIndexOf('.') + 1)..];
 
     internal static string CleanArtLabel => L("Clean Art (V)", "纯净卡图 (V)");
 

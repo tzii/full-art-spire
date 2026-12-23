@@ -116,6 +116,25 @@ and the settings survived the update.
 Not in 1.1: more placement work or another frame option. A lighter build than
 the 2.19 GB download gets its own benchmark, without holding up 1.1.
 
+## 1.2.0 — a switch for every card
+
+Prepared 2026-12-23 from the two Workshop comments after 1.1.0; not yet
+packaged, checked in game or released.
+
+- **Per-card switches** (冷たい熱帯魚, 2026-12-16: other mods' art for single
+  cards was taken over by this one). See `docs/architecture.md`, Settings.
+- **Original borders that stay** (fallinguz, 2026-12-11, card rewards and the
+  Compendium). Not reproduced, cause unknown. Ruled out: cards missing from the
+  packs (all of v0.115.0's are covered), a changed `NCard`, tiered JIT bypassing
+  the rarity patch (12 runs, 1.8 million reloads) and texture-cache starvation
+  (simulated up to 56 cards). `FullArtLayout` repairs the state and logs which
+  mods patch the same code; ask the reporter for their log or an F8 report.
+- **Found on the way:** the inspect screen replaced an Ancient card's full art
+  with Depth Layers off, and a missing art file was remembered for the session.
+
+Game v0.115.0 adds no cards; all Harmony patches apply to its assembly outside
+the game.
+
 ## Phase 2 — pack authors and modded characters
 
 - In-game exporter: dump every loaded card's `runtime_model`, character/pool,

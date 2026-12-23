@@ -72,6 +72,7 @@ internal static class CardReports
             display_name = entry?.DisplayName, source = entry?.Art, layers = entry?.Layers,
             presentation = EffectOverlayManager.StoredContext(card).Presentation.ToString(),
             layered_active = LayeredCardRenderer.HasActiveLayer(card),
+            standard_frame = FullArtLayout.ShowsStandardFrame(card), other_patchers = FullArtLayout.OtherPatchers(),
             pointer_pixels = new[] { local.X, local.Y }, settings
         };
         var options = new JsonSerializerOptions();

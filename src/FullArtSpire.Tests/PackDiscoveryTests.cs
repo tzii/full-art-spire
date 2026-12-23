@@ -18,6 +18,7 @@ internal static class PackDiscoveryTests
         ResolvesConflictsAndDuplicates();
         AppliesSwitchesAndPrefixes();
         PackSwitchesReadAndWriteTheSetting();
+        CardSwitchesReadAndWriteTheSetting();
         InstalledModFolder();
         Console.WriteLine("Pack v2 discovery, requirements, conflicts, path confinement and pack switch tests passed");
     }
@@ -215,6 +216,18 @@ internal static class PackDiscoveryTests
         Require(without.Roots.SequenceEqual(all.Roots) && without.Cards[ModdedCard].Art == all.Cards[ModdedCard].Art,
             "pack roots and path prefixes do not depend on the switches");
         Require(all.Cards.ContainsKey(Strike.ToUpperInvariant()), "runtime models stay case-insensitive");
+
+        PackLoadPlan oneOff = FullArtPackRegistry.Plan(mod, result.Packs, new HashSet<string>(),
+            new HashSet<string>(StringComparer.OrdinalIgnoreCase) { Strike.ToLowerInvariant() });
+        Require(!oneOff.Cards.ContainsKey(Strike) && !oneOff.CardOwners.ContainsKey(Strike)
+                && oneOff.Cards.Count == all.Cards.Count - 1,
+            "a card switched off loses its full art and no other card does");
+        Require(oneOff.Roots.SequenceEqual(all.Roots) && oneOff.Cards.All(card => card.Value.Art == all.Cards[card.Key].Art),
+            "single-card switches keep path prefixes");
+        FullArtModConfig.CardList[] lists = FullArtModConfig.CardLists(result.Packs);
+        Require(lists.SelectMany(list => list.Cards).Select(card => card.RuntimeModel).OrderBy(m => m, StringComparer.Ordinal)
+                .SequenceEqual(all.Cards.Keys.OrderBy(m => m, StringComparer.Ordinal)),
+            "the settings page lists every card with full art exactly once");
     }
 
     private static void PackSwitchesReadAndWriteTheSetting()
@@ -246,6 +259,29 @@ internal static class PackDiscoveryTests
         {
             FullArtModConfig.DisabledPacks = saved;
             FullArtModConfig.EnableFullArt = master;
+        }
+    }
+
+    private static void CardSwitchesReadAndWriteTheSetting()
+    {
+        string saved = FullArtModConfig.DisabledCards;
+        try
+        {
+            FullArtModConfig.DisabledCards = " A.Zap, ,A.Bash ";
+            var zap = new CardToggleProperty("A.Zap");
+            var strike = new CardToggleProperty("A.Strike");
+            Require(zap.PropertyType == typeof(bool) && zap.Name == "Card_A_Zap", "a card switch has a node-safe name");
+            Require(zap.GetValue(null) is false && strike.GetValue(null) is true, "listed cards read as off, others as on");
+            zap.SetValue(null, true);
+            strike.SetValue(null, false);
+            Require(FullArtModConfig.DisabledCards == "A.Bash,A.Strike", "switches rewrite the sorted list: " + FullArtModConfig.DisabledCards);
+            Require(FullArtModConfig.DisabledCardModels().Contains("a.strike"), "card models match without case, as in the card table");
+            FullArtModConfig.DisabledCards = "";
+            Require(strike.GetValue(null) is true && FullArtModConfig.DisabledCardModels().Count == 0, "Restore defaults switches every card on");
+        }
+        finally
+        {
+            FullArtModConfig.DisabledCards = saved;
         }
     }
 

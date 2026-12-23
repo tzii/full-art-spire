@@ -150,13 +150,19 @@ batch, pool, and search results. Select **All batches** to review across batches
    back. Restore defaults switches all on. After a restart the choice holds.
    Toggle **Enable full art** off and on with an individual pack disabled:
    all cards revert while off, and the previous pack choices return when on.
+   **Individual cards:** open a pack's list (it fills at once, names match the
+   game's language), switch a card off with it on screen and back on: only that
+   card changes. Restore defaults switches it on; the choice survives a restart.
+   With another mod that changes one card's art, switching that card off shows
+   the other mod's art.
 5. Compendium and a run: full art, depth, finishes and Reduced Motion on a
    sample of every pool. Inspect a card and hold V to check the art is unobstructed;
    release V, switch cards and close inspection to check restoration. Compare
    upgraded and ordinary cards with the upgrade finish boost on and off.
    With Depth Layers on, move the pointer to each corner of an inspected card:
    no gray line or darker band shows just inside the frame (compare with
-   Depth Layers off).
+   Depth Layers off). With Depth Layers off, inspect a real Ancient card: it
+   shows its full art. The log has no "showed the standard frame" line.
 6. **Card frame & hand layout:**
    - Switch **Classic title banner** on and off with the Compendium and a combat
      hand open: mapped cards swap between the Ancient flame banner and the

@@ -59,7 +59,7 @@ internal static class FullArtPackRegistry
         Packs = discovery.Packs;
 
         ISet<string> disabled = FullArtModConfig.EffectiveDisabledPackIds(discovery.Packs);
-        PackLoadPlan plan = Plan(ModDirectory, discovery.Packs, disabled);
+        PackLoadPlan plan = Plan(ModDirectory, discovery.Packs, disabled, FullArtModConfig.DisabledCardModels());
         foreach (string line in plan.Overrides) GD.Print($"[{ModId}] {line}");
 
         _roots = plan.Roots;
@@ -85,12 +85,13 @@ internal static class FullArtPackRegistry
     {
         if (!_loaded) return false;
         ISet<string> disabled = FullArtModConfig.EffectiveDisabledPackIds(Packs);
-        if (FullArtModConfig.FormatPackIds(disabled) == _appliedSwitches) return false;
+        if (SwitchState(disabled) == _appliedSwitches) return false;
 
-        Publish(Plan(ModDirectory, Packs, disabled), disabled);
+        Publish(Plan(ModDirectory, Packs, disabled, FullArtModConfig.DisabledCardModels()), disabled);
         Generation++;
         string off = disabled.Count == 0 ? "none" : string.Join(", ", disabled.OrderBy(id => id, StringComparer.Ordinal));
-        GD.Print($"[{ModId}] Pack switches applied: {CardsByRuntimeModel.Count} cards have full art; switched off: {off}.");
+        GD.Print($"[{ModId}] Pack switches applied: {CardsByRuntimeModel.Count} cards have full art; switched off: {off}; "
+            + $"single cards switched off: {FullArtModConfig.DisabledCardModels().Count}.");
         return true;
     }
 
@@ -100,14 +101,19 @@ internal static class FullArtPackRegistry
         CardsByRuntimeModel = new Dictionary<string, FullArtCardEntry>(plan.Cards, StringComparer.OrdinalIgnoreCase);
         CardOwners = plan.CardOwners;
         ReplacementCache.Clear();
-        _appliedSwitches = FullArtModConfig.FormatPackIds(disabled);
+        _appliedSwitches = SwitchState(disabled);
     }
+
+    private static string SwitchState(ISet<string> disabledPacks)
+        => FullArtModConfig.FormatPackIds(disabledPacks) + "|"
+            + FullArtModConfig.FormatCardModels(FullArtModConfig.DisabledCardModels());
 
     // Pure: no Godot, no globals. Packs are applied in PackDiscovery.ApplicationOrder,
     // so the winner of a card is the highest-priority, latest-source pack. Roots are
     // numbered from every usable pack, switched on or not, so a card's path prefix
-    // never changes when the switches do.
-    internal static PackLoadPlan Plan(string modDirectory, IEnumerable<DiscoveredPack> packs, ISet<string> disabledIds)
+    // never changes when the switches do. A card switched off gets no art from any pack.
+    internal static PackLoadPlan Plan(string modDirectory, IEnumerable<DiscoveredPack> packs, ISet<string> disabledIds,
+        ISet<string>? disabledCards = null)
     {
         var roots = new List<string> { modDirectory };
         var rootIndexes = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
@@ -134,6 +140,7 @@ internal static class FullArtPackRegistry
             string prefix = PackPaths.Prefix(rootIndexes[Path.TrimEndingDirectorySeparator(Path.GetFullPath(pack.Root))]);
             foreach (FullArtCardEntry card in pack.Cards)
             {
+                if (disabledCards?.Contains(card.RuntimeModel) == true) continue;
                 if (owners.TryGetValue(card.RuntimeModel, out string? owner) && owner != pack.Id)
                 {
                     overrides.Add($"{card.RuntimeModel}: {PackDiscovery.Describe(pack)} overrides {owner}");
@@ -150,12 +157,16 @@ internal static class FullArtPackRegistry
     internal static bool HasReplacement(string? runtimeModel)
     {
         if (string.IsNullOrWhiteSpace(runtimeModel)) return false;
-        return ReplacementCache.GetOrAdd(runtimeModel, model =>
-            CardsByRuntimeModel.TryGetValue(model, out FullArtCardEntry? entry)
+        if (ReplacementCache.ContainsKey(runtimeModel)) return true;
+        bool found = CardsByRuntimeModel.TryGetValue(runtimeModel, out FullArtCardEntry? entry)
             && !entry.PreserveOriginalLayout
             && !string.IsNullOrWhiteSpace(entry.Art)
             && TryResolveModPath(entry.Art, out string artPath)
-            && (File.Exists(artPath) || GpuTextureVariants.Has(artPath)));
+            && (File.Exists(artPath) || GpuTextureVariants.Has(artPath));
+        // Only a hit is kept. A file missing for a moment (Steam replacing it
+        // during an update) must not hold the card to the standard frame all session.
+        if (found) ReplacementCache.TryAdd(runtimeModel, true);
+        return found;
     }
 
     internal static bool TryGetCard(string? runtimeModel, out FullArtCardEntry? entry)

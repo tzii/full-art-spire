@@ -17,7 +17,7 @@ internal static class SettingsTextTests
         "LayerSubjectFinishes", "EffectIntensity", "GridIntensity", "HandIntensity", "FocusedIntensity",
         "RewardIntensity", "ReducedMotion", "EffectFollowPointer", "GridMotion", "FocusedMotion",
         "ClassicTitleBanner", "CleanArtView", "UpgradeFinishBoost", "HandRaise", "BackgroundTextureLoading", "GpuCompressedTextures", "EnableCardReports",
-        "SettingsLanguage",
+        "SettingsLanguage", "DisabledCards",
     };
 
     internal static void Run()
@@ -59,7 +59,7 @@ internal static class SettingsTextTests
                     Require(SettingsText.Entries.ContainsKey($"{key}.{value}"), $"{property.Name}.{value} has a label");
         }
 
-        foreach (string section in new[] { SettingsText.PacksSection, SettingsText.AdvancedSection })
+        foreach (string section in new[] { SettingsText.PacksSection, SettingsText.CardsSection, SettingsText.AdvancedSection })
             Require(SettingsText.Entries.ContainsKey(SettingsText.Key(section) + ".title"), $"{section} has a title");
         foreach (string name in FullArtModConfig.AdvancedSettings)
             Require(typeof(FullArtModConfig).GetProperty(name)?.GetCustomAttribute<ConfigHideInUI>() is not null,
@@ -147,6 +147,10 @@ internal static class SettingsTextTests
             Require(SettingsText.PackLabel(bundled) == "Ironclad" && SettingsText.PackLabel(player) == "Extra 2 (your pack)",
                 "English pack labels");
             Require(SettingsText.CleanArtLabel == "Clean Art (V)", "English Clean Art label");
+            Require(SettingsText.CardListLabel(bundled, 90) == "Ironclad (90)", "English card list label");
+            Require(SettingsText.CardName(new FullArtCardEntry { RuntimeModel = "Some.Mod.Cards.Zap" }) == "Zap"
+                    && SettingsText.CardName(new FullArtCardEntry { RuntimeModel = "Some.Zap", DisplayName = "Zap!" }) == "Zap!",
+                "a card without a game title is listed by its pack name, then its type name");
             var tips = new[] { KeyValuePair.Create("T", player with { Name = "Ext[ra] {x}" }) };
             Require(SettingsText.PackTipEntries(tips)["T.hover.title"] == "Ext[lb]ra] (x) 2 (your pack)",
                 "pack tips cannot open BBCode tags or SmartFormat fields");
@@ -159,6 +163,7 @@ internal static class SettingsTextTests
             Require(SettingsText.PackDescription(player) == "0 张卡牌。\n安装在你自己的卡包文件夹中。\n作者：me。",
                 "Chinese pack hover tip: " + SettingsText.PackDescription(player));
             Require(SettingsText.CleanArtLabel == "纯净卡图 (V)", "Chinese Clean Art label");
+            Require(SettingsText.CardListLabel(bundled, 90) == "铁甲战士（90）", "Chinese card list label");
             var chineseTips = SettingsText.PackTipEntries(new[] { KeyValuePair.Create("T", bundled), KeyValuePair.Create("U", player) });
             Require(chineseTips["T.hover.title"] == "铁甲战士" && chineseTips["U.hover.title"] == "Extra 2（你的卡包）"
                     && chineseTips["U.hover.desc"] == SettingsText.PackDescription(player),
