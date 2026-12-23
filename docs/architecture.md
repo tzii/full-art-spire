@@ -58,7 +58,8 @@ Fixed names (mod id, cfg and settings file names, user-data folder, and their
   cannot forge a prefix into another pack's root. `PackPaths` holds this logic.
 - `GpuTextureVariants` reads a `gpu-textures.audit` from each pack root.
 - `HasReplacement(model)` is true when the entry exists, is not
-  `preserve_original_layout`, and its art file (or a GPU variant) exists.
+  `preserve_original_layout`, and its art file (or a GPU variant) exists. A hit
+  is remembered; a missing file is looked for again after two seconds.
 - Mods later in the load order have not loaded when this one initialises, so
   their packs are found from the game's mod list before those mods load.
 
@@ -71,7 +72,9 @@ sprite). `FullArtLayout.Ensure` runs before art is applied: a mapped card that
 still shows any part of the standard frame gets the Ancient layout set directly
 on its nodes, and the log names the other mods patching that code (once per
 card). `InspectPortraitPatch` reapplies full art after the inspect screen sets
-its large portrait, which otherwise replaces it on real Ancient cards. The card id is always `Model.GetType().FullName`, so any card built on
+its large portrait, which otherwise replaces it on real Ancient cards. On cards
+not seen yet, the game's blur is measured again for the full art, since it is
+limited to the native portrait's part of its atlas. The card id is always `Model.GetType().FullName`, so any card built on
 `CardModel`, including modded ones, reaches the same code path. The rarity
 getter is briefly spoofed during reloads and library filtering so mapped cards
 use the full-art frame. When **Classic title banner** is enabled,
@@ -153,8 +156,10 @@ group built by hand so it starts collapsed. Each pack switch is BaseLib's own
 The **Individual cards** group holds one collapsed list per pack with a
 `CardToggleProperty` switch per card, backed by the hidden `DisabledCards`
 setting (comma-separated runtime models). A list's rows are built when it is
-first opened. A card switched off is left out of the plan whichever pack has it,
+first opened, and each card is listed under the pack that supplies its art. A card switched off is left out of the plan whichever pack has it,
 so the game or another mod draws it.
+BaseLib's rows follow the pointer only while visible, so a row hidden by a
+collapsing group has its hover tip removed (`ClearTipsOfHiddenRows`).
 Changing the language row merges the other language and, one frame later,
 rebuilds the page through BaseLib's private `NModConfigSubmenu.LoadModConfig`
 (it saves, frees the old rows and calls `SetupConfigUI` again); if a BaseLib

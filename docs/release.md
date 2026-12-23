@@ -154,9 +154,10 @@ batch, pool, and search results. Select **All batches** to review across batches
    game's language), switch a card off with it on screen and back on: only that
    card changes. Restore defaults switches it on; the choice survives a restart.
    With another mod that changes one card's art, switching that card off shows
-   the other mod's art.
+   the other mod's art. Collapse a group while the pointer is over its rows: no
+   hover tip stays on screen.
 5. Compendium and a run: full art, depth, finishes and Reduced Motion on a
-   sample of every pool. Inspect a card and hold V to check the art is unobstructed;
+   sample of every pool. Unknown cards show blurred art, not flat blocks. Inspect a card and hold V to check the art is unobstructed;
    release V, switch cards and close inspection to check restoration. Compare
    upgraded and ordinary cards with the upgrade finish boost on and off.
    With Depth Layers on, move the pointer to each corner of an inspected card:

@@ -255,12 +255,29 @@ public class FullArtModConfig : SimpleModConfig
         AddAdvancedSection(optionContainer);
         AddRestoreDefaultsButton(optionContainer);
         SetupFocusNeighbors(optionContainer);
+        ClearTipsOfHiddenRows(optionContainer);
         SettingsText.ApplyPageFont(optionContainer);
         // Again next frame, for rows BaseLib or the game add deferred.
         Callable.From(() =>
         {
             if (GodotObject.IsInstanceValid(optionContainer)) SettingsText.ApplyPageFont(optionContainer);
         }).CallDeferred();
+    }
+
+    // BaseLib's rows follow the pointer only while visible. Collapsing a group
+    // slides its rows under the pointer and then hides them, which would leave
+    // the last one's tip on screen, over the rows below, until the page closes.
+    private static void ClearTipsOfHiddenRows(Node node)
+    {
+        if (node is BaseLib.Config.UI.NConfigOptionRow row)
+        {
+            row.VisibilityChanged += () =>
+            {
+                if (!row.IsVisibleInTree()) MegaCrit.Sts2.Core.Nodes.HoverTips.NHoverTipSet.Remove(row);
+            };
+            return;
+        }
+        foreach (Node child in node.GetChildren()) ClearTipsOfHiddenRows(child);
     }
 
     // English / 简体中文 at the top, so nobody has to read the other language to
@@ -421,7 +438,7 @@ public class FullArtModConfig : SimpleModConfig
     // is first opened: all 700-odd rows at once would make the page slow to open.
     private void AddCardSection(Control optionContainer)
     {
-        CardList[] lists = CardLists(FullArtPackRegistry.Packs);
+        CardList[] lists = CardLists(FullArtPackRegistry.Packs, DisabledPackIds());
         if (lists.Length == 0) return;
 
         var section = CreateCollapsibleSection(SettingsText.CardsSection, collapsedByDefault: true);
@@ -453,16 +470,20 @@ public class FullArtModConfig : SimpleModConfig
 
     internal sealed record CardList(DiscoveredPack Pack, IReadOnlyList<FullArtCardEntry> Cards);
 
-    // Every card with full art once, under the pack listed first for it: a
-    // switch covers the card whichever pack supplies its art.
-    internal static CardList[] CardLists(IEnumerable<DiscoveredPack> packs)
+    // Every card with full art once, under the pack that supplies its art (packs
+    // switched off supply none, so they come last). The switch covers the card in
+    // every pack.
+    internal static CardList[] CardLists(IEnumerable<DiscoveredPack> packs, ISet<string> disabledPacks)
     {
-        var listed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        return packs.Where(pack => pack.SkipReason is null)
+        DiscoveredPack[] usable = packs.Where(pack => pack.SkipReason is null).ToArray();
+        var suppliers = new Dictionary<string, FullArtCardEntry>(StringComparer.OrdinalIgnoreCase);
+        foreach (DiscoveredPack pack in PackDiscovery.ApplicationOrder(usable).OrderBy(pack => !disabledPacks.Contains(pack.Id)))
+            foreach (FullArtCardEntry card in pack.Cards) suppliers[card.RuntimeModel] = card;
+        return usable
             .OrderBy(pack => pack.Source)
             .ThenBy(pack => pack.Name, StringComparer.OrdinalIgnoreCase)
             .Select(pack => new CardList(pack, pack.Cards
-                .Where(card => !card.PreserveOriginalLayout && listed.Add(card.RuntimeModel)).ToArray()))
+                .Where(card => !card.PreserveOriginalLayout && ReferenceEquals(suppliers[card.RuntimeModel], card)).ToArray()))
             .Where(list => list.Cards.Count > 0)
             .ToArray();
     }

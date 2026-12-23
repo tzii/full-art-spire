@@ -3,9 +3,11 @@
 ## 1.2.0 - a switch for every card
 
 - A switch for every card. Individual cards, under Card packs in the settings, lists the cards of each pack by their in-game names. Switch a card off to show the game's own look, or the art another mod gives that card. Changes apply right away, including to cards on screen, and Restore defaults switches every card back on.
-- Fix: a card that shows the standard frame over its full art, in card rewards or the Compendium for example, gets its full-art frame back the next time it refreshes. The game log names any other mods that change the same card visuals, and F8 card reports include them.
+- Fix: a card that shows the standard frame over its full art, in card rewards or the Compendium for example, gets its full-art frame back the next time it refreshes. The game log names other mods that patch the same card code, and F8 card reports include them.
 - Fix: inspecting an Ancient card with Depth Layers off shows its full art instead of the game's own portrait.
+- Fix: cards you have not seen yet show their blurred full art in the Compendium, instead of a flat block of color on some of them.
 - Fix: a card whose art file is missing for a moment, as during a Steam update, no longer keeps the standard frame until the game restarts.
+- Fix: collapsing a group on the settings page no longer leaves a hover tip on screen over the options below.
 - Small update: the card art is unchanged.
 
 ## 1.1.0 - Clean Edges + 中文

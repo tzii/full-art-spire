@@ -17,8 +17,10 @@ internal static class FullArtPackRegistry
 
     private static Dictionary<string, FullArtCardEntry> CardsByRuntimeModel = new(StringComparer.OrdinalIgnoreCase);
     private static IReadOnlyDictionary<string, string> CardOwners = new Dictionary<string, string>();
-    // The Rarity getter asks this during every card reload; avoid a disk check per call.
-    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, bool> ReplacementCache = new(StringComparer.OrdinalIgnoreCase);
+    // The Rarity getter asks this during every card reload; avoid a disk check per
+    // call. A file missing for a moment (Steam replacing it during an update) must
+    // not hold its card to the standard frame all session, so a miss is checked again.
+    private static readonly FoundCache ReplacementCache = new(recheckMilliseconds: 2000);
     // Index 0 is the mod folder. Replaced, never mutated, so readers need no lock.
     private static IReadOnlyList<string> _roots = Array.Empty<string>();
 
@@ -157,16 +159,11 @@ internal static class FullArtPackRegistry
     internal static bool HasReplacement(string? runtimeModel)
     {
         if (string.IsNullOrWhiteSpace(runtimeModel)) return false;
-        if (ReplacementCache.ContainsKey(runtimeModel)) return true;
-        bool found = CardsByRuntimeModel.TryGetValue(runtimeModel, out FullArtCardEntry? entry)
-            && !entry.PreserveOriginalLayout
-            && !string.IsNullOrWhiteSpace(entry.Art)
-            && TryResolveModPath(entry.Art, out string artPath)
-            && (File.Exists(artPath) || GpuTextureVariants.Has(artPath));
-        // Only a hit is kept. A file missing for a moment (Steam replacing it
-        // during an update) must not hold the card to the standard frame all session.
-        if (found) ReplacementCache.TryAdd(runtimeModel, true);
-        return found;
+        if (!CardsByRuntimeModel.TryGetValue(runtimeModel, out FullArtCardEntry? entry)
+            || entry.PreserveOriginalLayout || string.IsNullOrWhiteSpace(entry.Art)) return false;
+        return ReplacementCache.Get(runtimeModel, System.Environment.TickCount64,
+            () => TryResolveModPath(entry.Art, out string artPath)
+                && (File.Exists(artPath) || GpuTextureVariants.Has(artPath)));
     }
 
     internal static bool TryGetCard(string? runtimeModel, out FullArtCardEntry? entry)

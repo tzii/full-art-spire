@@ -14,6 +14,9 @@ internal static class PortraitPatch
 {
     private static readonly FieldInfo? PortraitField = typeof(NCard).GetField("_portrait", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
     private static readonly FieldInfo? AncientPortraitField = typeof(NCard).GetField("_ancientPortrait", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+    // Missing in older game versions, whose blur needs no region.
+    private static readonly MethodInfo? BlurParamsMethod = typeof(NCard).GetMethod("UpdatePortraitBlurParams",
+        BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, null, Type.EmptyTypes, null);
     // Per-refresh logging flooded godot.log; report each card type once.
     private static readonly HashSet<string> Reported = new(StringComparer.Ordinal);
     // The native portrait's own layout, kept on the TextureRect while full art
@@ -99,6 +102,10 @@ internal static class PortraitPatch
                     ShowFullArt(ancientPortrait, texture);
                     ancientPortrait.Visible = true;
                 }
+                // The game blurs a card not seen yet within its own portrait's part
+                // of the atlas; on the full art that smears one corner over the card.
+                if (cardNode.Visibility != MegaCrit.Sts2.Core.Entities.UI.ModelVisibility.Visible)
+                    BlurParamsMethod?.Invoke(cardNode, null);
             }
             else if (!HasFullArtEntry(cardId))
             {

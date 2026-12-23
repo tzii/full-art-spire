@@ -123,6 +123,7 @@ internal static class FullArtLayout
             string[] owners = new MethodBase?[]
                 {
                     AccessTools.Method(typeof(NCard), "Reload"), AccessTools.Method(typeof(NCard), "UpdateVisuals"),
+                    typeof(NCard).GetMethod("UpdatePortrait", Instance), InspectPortraitPatch.Target(),
                     AccessTools.PropertyGetter(typeof(CardModel), nameof(CardModel.Rarity)),
                     AccessTools.PropertyGetter(typeof(CardModel), nameof(CardModel.Portrait)),
                 }

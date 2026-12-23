@@ -192,6 +192,11 @@ internal static class PackDiscoveryTests
             new[] { new InstalledMod("character", "1.0.0", temp.Path("character")) }, null));
         Require(FullArtPackRegistry.Plan(mod, strong.Packs, new HashSet<string>()).CardOwners[KiWhip] == "megacrit.strong",
             "higher priority beats a later source");
+
+        string? ListedUnder(params string[] switchedOff) => FullArtModConfig.CardLists(strong.Packs, switchedOff.ToHashSet())
+            .Single(list => list.Cards.Any(card => card.RuntimeModel == KiWhip)).Pack.Id;
+        Require(ListedUnder() == "megacrit.strong", "the settings page lists a card under the pack that supplies its art");
+        Require(ListedUnder("megacrit.strong") == "someone.alt", "a pack switched off does not take cards from the pack in use");
     }
 
     private static void AppliesSwitchesAndPrefixes()
@@ -224,7 +229,7 @@ internal static class PackDiscoveryTests
             "a card switched off loses its full art and no other card does");
         Require(oneOff.Roots.SequenceEqual(all.Roots) && oneOff.Cards.All(card => card.Value.Art == all.Cards[card.Key].Art),
             "single-card switches keep path prefixes");
-        FullArtModConfig.CardList[] lists = FullArtModConfig.CardLists(result.Packs);
+        FullArtModConfig.CardList[] lists = FullArtModConfig.CardLists(result.Packs, new HashSet<string>());
         Require(lists.SelectMany(list => list.Cards).Select(card => card.RuntimeModel).OrderBy(m => m, StringComparer.Ordinal)
                 .SequenceEqual(all.Cards.Keys.OrderBy(m => m, StringComparer.Ordinal)),
             "the settings page lists every card with full art exactly once");
