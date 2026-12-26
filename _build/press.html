@@ -87,17 +87,43 @@
   body[data-layout="square"] .s4 { right: 92px; top: 236px; font-size: 30px; rotate: 5deg; }
   body[data-layout="square"] .s3 { left: 48px; bottom: 44px; font-size: 19px; rotate: -3deg; z-index: 40; }
 
-  /* ---- Social card 1200x630 ---- */
+  /* ---- Social card 1200x630 (clean flat gallery layout matching the refreshed site) ---- */
   body[data-layout="og"] {
     --W: 1200px; --H: 630px; --u: 1px;
-    --rx: 76%; --ry: 70%;
-    --tx: 64px; --ty: 74px; --ts: 148px;
-    --fx: 880px; --fy: 30px; --cw: 220px; --gap: .5; --rot: 8deg;
+    background: #f9f5ee;
+    color: #191512;
+    --tx: 64px; --ty: 68px; --ts: 112px;
+    --fx: 886px; --fy: 92px; --cw: 192px; --gap: .47; --rot: 6deg;
   }
-  body[data-layout="og"] .s1 { left: 520px; top: 54px; font-size: 30px; rotate: -7deg; z-index: 40; }
-  body[data-layout="og"] .s2 { right: 52px; top: 64px; font-size: 24px; rotate: 6deg; }
-  body[data-layout="og"] .s4 { right: 96px; top: 138px; font-size: 26px; rotate: -4deg; }
-  body[data-layout="og"] .s3 { left: 66px; bottom: 48px; font-size: 18px; rotate: -2deg; }
+  body[data-layout="og"] .rays,
+  body[data-layout="og"] .frame,
+  body[data-layout="og"] .sticker { display: none; }
+  body[data-layout="og"] .wordmark {
+    line-height: .88;
+    letter-spacing: -.048em;
+  }
+  body[data-layout="og"] .wordmark .mark {
+    margin: 0;
+    color: #a63d2d;
+  }
+  body[data-layout="og"] .wordmark .mark::before { display: none; }
+  body[data-layout="og"] .og-sub {
+    display: block;
+    position: absolute; left: 64px; top: 396px; width: 440px;
+    color: #4f463e; font-size: 27px; font-weight: 500; line-height: 1.4;
+  }
+  body[data-layout="og"] .og-meta {
+    display: block;
+    position: absolute; left: 64px; bottom: 52px;
+    color: #6e6358; font-size: 21px; font-weight: 600;
+  }
+  body[data-layout="og"] .card {
+    border: 0;
+    border-radius: 16px;
+    box-shadow: 0 2px 4px rgb(0 0 0 / .24), 0 18px 34px -12px rgb(0 0 0 / .42);
+  }
+  body[data-layout="og"] .card.big { width: calc(var(--cw) * 1.18); }
+  .og-sub, .og-meta { display: none; }
 
   /* ---- Banner 1920x1080 (Nexus header, video thumbnail) ---- */
   body[data-layout="banner"] {
@@ -124,6 +150,8 @@
   </div>
 
   <h1 class="wordmark"><span>Full</span><span class="mark">Art</span><span>Spire</span></h1>
+  <p class="og-sub">Full-art portraits, layered depth, and rarity finishes for Slay the Spire 2.</p>
+  <p class="og-meta">719 cards across 12 packs, visual only</p>
   <div class="sticker s1">719 cards!</div>
   <div class="sticker s2">+ the Fool</div>
   <div class="sticker s4">1.0 out now</div>

@@ -4,26 +4,26 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Full Art Spire — Full-Art Cards for Slay the Spire 2</title>
-  <meta name="description" content="Visual-only Slay the Spire 2 mod giving 719 cards full-art portraits, layered parallax depth and rarity finishes across 12 switchable packs, including the Fool.">
-  <meta name="theme-color" content="#fbf3e4" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#131110" media="(prefers-color-scheme: dark)">
+  <meta name="description" content="Visual-only Slay the Spire 2 mod (v1.2.0) adding full-art portraits, layered parallax depth, rarity finishes, and per-card toggles to all 719 cards across 12 packs, including the Fool.">
+  <meta name="theme-color" content="#f9f5ee" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#141210" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/mona-sans.woff2" as="font" type="font/woff2" crossorigin>
 
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Full Art Spire">
   <meta property="og:title" content="Full Art Spire — Full-Art Cards for Slay the Spire 2">
-  <meta property="og:description" content="719 full-art cards with layered parallax depth and rarity finishes across 12 packs, including the Fool from the public beta. Visual-only; requires BaseLib.">
+  <meta property="og:description" content="719 full-art cards with layered parallax depth, rarity finishes, and live per-card switches across 12 packs, including the Fool. Version 1.2.0, visual-only, requires BaseLib.">
   <meta property="og:url" content="https://tzii.github.io/full-art-spire/">
-  <meta property="og:image" content="https://tzii.github.io/full-art-spire/assets/og-card.jpg">
+  <meta property="og:image" content="https://tzii.github.io/full-art-spire/assets/og-card.jpg?v=2">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Full Art Spire: a fanned hand of full-art Slay the Spire 2 cards on a bright sunburst">
+  <meta property="og:image:alt" content="Full Art Spire: fanned full-art Slay the Spire 2 cards">
 
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Full Art Spire — Full-Art Cards for Slay the Spire 2">
-  <meta name="twitter:description" content="719 full-art cards with layered parallax depth and rarity finishes across 12 packs. Visual-only Slay the Spire 2 mod.">
-  <meta name="twitter:image" content="https://tzii.github.io/full-art-spire/assets/og-card.jpg">
+  <meta name="twitter:description" content="719 full-art cards with layered parallax depth, rarity finishes, and per-card switches across 12 packs. Visual-only Slay the Spire 2 mod (v1.2.0).">
+  <meta name="twitter:image" content="https://tzii.github.io/full-art-spire/assets/og-card.jpg?v=2">
 
   <script>
     (function () {
@@ -31,7 +31,12 @@
       root.classList.add("js");
       try {
         var saved = localStorage.getItem("fas-theme");
-        if (saved === "light" || saved === "dark") root.setAttribute("data-theme", saved);
+        if (saved === "light" || saved === "dark") {
+          root.setAttribute("data-theme", saved);
+          var color = saved === "dark" ? "#141210" : "#f9f5ee";
+          var metas = document.querySelectorAll('meta[name="theme-color"]');
+          for (var i = 0; i < metas.length; i++) metas[i].setAttribute("content", color);
+        }
       } catch (e) {}
     })();
   </script>
@@ -43,19 +48,15 @@
   <header class="site-header">
     <div class="wrap nav">
       <a class="brand" href="#top">
-        <img class="brand-mark" src="favicon.svg" alt="" width="30" height="30">
+        <img class="brand-mark" src="favicon.svg" alt="" width="28" height="28">
         <span>Full Art Spire</span>
       </a>
       <nav aria-label="Primary">
         <ul class="nav-links">
-          <li><a href="#placement">New in 1.0</a></li>
-          <li><a href="#before-after">Before &amp; after</a></li>
-          <li><a href="#depth">Depth</a></li>
-          <li><a href="#finishes">Finishes</a></li>
-          <li><a href="#the-fool">The Fool</a></li>
+          <li><a href="#examine">Examine</a></li>
           <li><a href="#gallery">Gallery</a></li>
           <li><a href="#in-game">In game</a></li>
-          <li><a href="#mod-authors">Mod authors</a></li>
+          <li><a href="#details">Details</a></li>
         </ul>
       </nav>
       <div class="nav-tools">
@@ -63,7 +64,7 @@
           <svg class="i i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.2M12 19.8V22M4.2 4.2l1.6 1.6M18.2 18.2l1.6 1.6M2 12h2.2M19.8 12H22M4.2 19.8l1.6-1.6M18.2 5.8l1.6-1.6"/></svg>
           <svg class="i i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z"/></svg>
         </button>
-        <a class="pill pill-ink" href="https://github.com/tzii/full-art-spire/releases/latest" target="_blank" rel="noopener noreferrer" data-confetti>Download</a>
+        <a class="nav-cta" href="https://steamcommunity.com/sharedfiles/filedetails/?id=3843203948" target="_blank" rel="noopener noreferrer">Workshop</a>
       </div>
     </div>
   </header>
@@ -71,336 +72,235 @@
   <main id="main">
     <!-- Hero -->
     <section id="top" class="hero">
-      <div class="hero-burst" aria-hidden="true"></div>
       <div class="wrap hero-grid">
         <div class="hero-copy">
-          <p class="sticker sticker-yellow hero-eyebrow">Slay the Spire 2 mod · v1.0.0</p>
           <h1 class="wordmark">
             <span class="sr-only">Full Art Spire</span>
-            <span class="wm-line" aria-hidden="true"><span style="--d:0">F</span><span style="--d:1">u</span><span style="--d:2">l</span><span style="--d:3">l</span></span>
-            <span class="wm-line wm-mark" aria-hidden="true"><span style="--d:4">A</span><span style="--d:5">r</span><span style="--d:6">t</span></span>
-            <span class="wm-line" aria-hidden="true"><span style="--d:7">S</span><span style="--d:8">p</span><span style="--d:9">i</span><span style="--d:10">r</span><span style="--d:11">e</span></span>
+            <span class="wm-line" aria-hidden="true">Full</span>
+            <span class="wm-line wm-accent" aria-hidden="true">Art</span>
+            <span class="wm-line" aria-hidden="true">Spire</span>
           </h1>
-          <p class="hero-lead"><strong>Card art that doesn't stop at the frame.</strong> Every portrait is extended to the edges, split into layers that lean toward your cursor, and finished in satin, pearl, gold foil or full prismatic by rarity.</p>
+          <p class="hero-lead">Full-art portraits, layered parallax depth, and rarity finishes for all 719 Slay the Spire 2 cards across 12 switchable packs, including the Fool.</p>
+
           <div class="hero-actions">
-            <a class="pill pill-big pill-ink" href="https://github.com/tzii/full-art-spire/releases/latest" target="_blank" rel="noopener noreferrer" data-confetti>
-              Download latest release
-              <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14"/></svg>
-            </a>
-            <a class="pill pill-big" href="https://github.com/tzii/full-art-spire" target="_blank" rel="noopener noreferrer">
-              GitHub
+            <a class="btn btn-primary" href="https://steamcommunity.com/sharedfiles/filedetails/?id=3843203948" target="_blank" rel="noopener noreferrer">
+              Get on Steam Workshop
               <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>
             </a>
+            <a class="btn btn-secondary" href="https://github.com/tzii/full-art-spire/releases/latest" target="_blank" rel="noopener noreferrer">
+              GitHub
+            </a>
+            <a class="btn btn-secondary" href="https://www.nexusmods.com/slaythespire2/mods/1607" target="_blank" rel="noopener noreferrer">
+              Nexus Mods
+            </a>
           </div>
-          <div class="hero-stores">
-            <a id="btn-workshop" class="pill pill-small is-disabled" aria-disabled="true" tabindex="-1">Steam Workshop <span class="btn-badge">Coming soon</span></a>
-            <a id="btn-nexus" class="pill pill-small is-disabled" aria-disabled="true" tabindex="-1">Nexus Mods <span class="btn-badge">Coming soon</span></a>
-          </div>
-          <p class="hero-note">Full art for every card of Slay the Spire 2 v0.107.1 and the v0.113.1–v0.114.0 public beta; checked in game on v0.114.0.</p>
+
+          <dl class="hero-specs" aria-label="Release details and compatibility">
+            <div>
+              <dt>Version</dt>
+              <dd><a href="https://github.com/tzii/full-art-spire/releases/tag/v1.2.0" target="_blank" rel="noopener noreferrer">1.2.0</a></dd>
+            </div>
+            <div>
+              <dt>Requires</dt>
+              <dd><a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3737335127" target="_blank" rel="noopener noreferrer">BaseLib 3.3+</a></dd>
+            </div>
+            <div>
+              <dt>Game versions</dt>
+              <dd>v0.107.1 and v0.113.1–v0.114.0 beta</dd>
+            </div>
+            <div>
+              <dt>Scope</dt>
+              <dd>Visual only, no gameplay changes</dd>
+            </div>
+          </dl>
         </div>
 
         <div class="hero-stage">
-          <div class="fan" data-fan data-lightbox-group>
-            <button type="button" class="fan-card" style="--o:-3" data-lightbox-item data-full="assets/cards/full/colorless-hand_of_greed.webp" data-name="Hand of Greed" data-meta="Colorless · Rare">
-              <span class="card-face" data-tilt><img src="assets/cards/thumb/colorless-hand_of_greed.webp" alt="Hand of Greed — Colorless Rare full-art card" width="240" height="360" decoding="async"></span>
-            </button>
-            <button type="button" class="fan-card" style="--o:-2" data-lightbox-item data-full="assets/cards/full/ironclad-conflagration.webp" data-name="Conflagration" data-meta="Ironclad · Rare">
-              <span class="card-face" data-tilt><img src="assets/cards/thumb/ironclad-conflagration.webp" alt="Conflagration — Ironclad Rare full-art card" width="240" height="360" decoding="async"></span>
-            </button>
-            <button type="button" class="fan-card" style="--o:-1" data-lightbox-item data-full="assets/cards/full/fool-divine_shot.webp" data-name="Divine Shot" data-meta="The Fool · Ancient">
-              <span class="card-face" data-tilt><img src="assets/cards/thumb/fool-divine_shot.webp" alt="Divine Shot — The Fool Ancient full-art card" width="256" height="360" decoding="async"></span>
-            </button>
-            <button type="button" class="fan-card fan-hero" style="--o:0" data-lightbox-item data-full="assets/cards/full/event-apparition.webp" data-name="Apparition" data-meta="Event · Ancient">
-              <span class="card-face" data-tilt>
+          <div class="fan" data-lightbox-group>
+            <a class="fan-card" style="--o:-2" href="assets/cards/full/ironclad-conflagration.webp" data-lightbox-item data-name="Conflagration" data-pool-label="Ironclad" data-rarity="Rare">
+              <span class="card-face"><img src="assets/cards/thumb/ironclad-conflagration.webp" alt="Conflagration, Ironclad Rare full-art card" width="240" height="360" decoding="async"></span>
+            </a>
+            <a class="fan-card" style="--o:-1" href="assets/cards/full/fool-divine_shot.webp" data-lightbox-item data-name="Divine Shot" data-pool-label="The Fool" data-rarity="Ancient">
+              <span class="card-face"><img src="assets/cards/thumb/fool-divine_shot.webp" alt="Divine Shot, The Fool Ancient full-art card" width="256" height="360" decoding="async"></span>
+            </a>
+            <a class="fan-card fan-hero" style="--o:0" href="assets/cards/full/event-apparition.webp" data-lightbox-item data-name="Apparition" data-pool-label="Event" data-rarity="Ancient">
+              <span class="card-face">
                 <picture>
                   <source srcset="assets/hero-still.webp" media="(prefers-reduced-motion: reduce)">
-                  <img src="assets/hero.webp" alt="Apparition — Ancient card rendered with layered depth and the full prismatic finish" width="400" height="600" fetchpriority="high" decoding="async">
+                  <img src="assets/hero.webp" data-hero-loop data-still-src="assets/hero-still.webp" data-anim-src="assets/hero.webp" alt="Apparition, Event Ancient card rendered through the mod's shaders with layered depth and full prismatic finish" width="400" height="600" fetchpriority="high" decoding="async">
                 </picture>
               </span>
-            </button>
-            <button type="button" class="fan-card" style="--o:1" data-lightbox-item data-full="assets/cards/full/necrobinder-forbidden_grimoire.webp" data-name="Forbidden Grimoire" data-meta="Necrobinder · Ancient">
-              <span class="card-face" data-tilt><img src="assets/cards/thumb/necrobinder-forbidden_grimoire.webp" alt="Forbidden Grimoire — Necrobinder Ancient full-art card" width="256" height="360" decoding="async"></span>
-            </button>
-            <button type="button" class="fan-card" style="--o:2" data-lightbox-item data-full="assets/cards/full/regent-meteor_shower.webp" data-name="Meteor Shower" data-meta="Regent · Ancient">
-              <span class="card-face" data-tilt><img src="assets/cards/thumb/regent-meteor_shower.webp" alt="Meteor Shower — Regent Ancient full-art card" width="256" height="360" decoding="async"></span>
-            </button>
-            <button type="button" class="fan-card" style="--o:3" data-lightbox-item data-full="assets/cards/full/silent-wraith_form.webp" data-name="Wraith Form" data-meta="Silent · Ancient">
-              <span class="card-face" data-tilt><img src="assets/cards/thumb/silent-wraith_form.webp" alt="Wraith Form — Silent Ancient full-art card" width="256" height="360" decoding="async"></span>
-            </button>
+            </a>
+            <a class="fan-card" style="--o:1" href="assets/cards/full/necrobinder-forbidden_grimoire.webp" data-lightbox-item data-name="Forbidden Grimoire" data-pool-label="Necrobinder" data-rarity="Ancient">
+              <span class="card-face"><img src="assets/cards/thumb/necrobinder-forbidden_grimoire.webp" alt="Forbidden Grimoire, Necrobinder Ancient full-art card" width="256" height="360" decoding="async"></span>
+            </a>
+            <a class="fan-card" style="--o:2" href="assets/cards/full/silent-wraith_form.webp" data-lightbox-item data-name="Wraith Form" data-pool-label="Silent" data-rarity="Ancient">
+              <span class="card-face"><img src="assets/cards/thumb/silent-wraith_form.webp" alt="Wraith Form, Silent Ancient full-art card" width="256" height="360" decoding="async"></span>
+            </a>
           </div>
-          <span class="sticker sticker-pink hero-sticker-a" aria-hidden="true">719 cards!</span>
-          <span class="sticker sticker-blue hero-sticker-b" aria-hidden="true">+ the Fool</span>
-          <p class="hero-caption">Centre card: a real render through the mod's shaders. The tilt and shine on the others are this page's own effect.</p>
+          <div class="hero-caption-row">
+            <p class="hero-caption">Center card rendered through the mod's Godot shaders. Select any card to view it at full size.</p>
+            <button type="button" class="anim-toggle" data-anim-toggle aria-pressed="false">Pause animations</button>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- Ribbons of cards -->
-    <section class="ribbons" aria-label="A scrolling sample of full-art cards">
-      <div class="ribbon ribbon-a" aria-hidden="true">
-        <div class="ribbon-track" data-ribbon>
-          <img src="assets/cards/thumb/ironclad-demon_form.webp" alt="" width="240" height="360" loading="lazy" decoding="async">
-          <img src="assets/cards/thumb/silent-afterimage.webp" alt="" width="240" height="360" loading="lazy" decoding="async">
-          <img src="assets/cards/thumb/defect-echo_form.webp" alt="" width="240" height="360" loading="lazy" decoding="async">
-          <img src="assets/cards/thumb/fool-lost_lute.webp" alt="" width="256" height="360" loading="lazy" decoding="async">
-          <img src="assets/cards/thumb/necrobinder-reaper_form.webp" alt="" width="240" height="360" loading="lazy" decoding="async">
-          <img src="assets/cards/thumb/regent-the_sealed_throne.webp" alt="" width="256" height="360" loading="lazy" decoding="async">
-          <img src="assets/cards/thumb/event-apotheosis.webp" alt="" width="256" height="360" loading="lazy" decoding="async">
-          <img src="assets/cards/thumb/colorless-mayhem.webp" alt="" width="240" height="360" loading="lazy" decoding="async">
-          <img src="assets/cards/thumb/fool-lullaby.webp" alt="" width="240" height="360" loading="lazy" decoding="async">
-          <img src="assets/cards/thumb/token-soul.webp" alt="" width="240" height="360" loading="lazy" decoding="async">
-          <img src="assets/cards/thumb/defect-creative_ai.webp" alt="" width="240" height="360" loading="lazy" decoding="async">
-          <img src="assets/cards/thumb/ironclad-impervious.webp" alt="" width="240" height="360" loading="lazy" decoding="async">
-          <img src="assets/cards/thumb/curse-enthralled.webp" alt="" width="240" height="360" loading="lazy" decoding="async">
-          <img src="assets/cards/thumb/silent-grand_finale.webp" alt="" width="240" height="360" loading="lazy" decoding="async">
-        </div>
-      </div>
-      <div class="ribbon ribbon-b" aria-hidden="true">
-        <div class="ribbon-track ribbon-words" data-ribbon>
-          <span>Ironclad</span><span>Silent</span><span>Defect</span><span>Necrobinder</span><span>Regent</span><span>The Fool</span><span>Colorless</span><span>Event</span><span>Token</span><span>Curse</span><span>Status</span><span>Quest</span>
-        </div>
-      </div>
-      <div class="ribbon ribbon-c" aria-hidden="true">
-        <div class="ribbon-track ribbon-reverse" data-ribbon>
-          <img src="assets/cards/thumb/fool-show_off.webp" alt="" width="240" height="360" loading="lazy" decoding="async">
-          <img src="assets/cards/thumb/regent-sword_sage.webp" alt="" width="240" height="360" loading="lazy" decoding="async">
-          <img src="assets/cards/thumb/ironclad-break.webp" alt="" width="256" height="360" loading="lazy" decoding="async">
-          <img src="assets/cards/thumb/defect-glacier.webp" alt="" width="240" height="360" loading="lazy" decoding="async">
-          <img src="assets/cards/thumb/necrobinder-protector.webp" alt="" width="256" height="360" loading="lazy" decoding="async">
-          <img src="assets/cards/thumb/silent-fan_of_knives.webp" alt="" width="240" height="360" loading="lazy" decoding="async">
-          <img src="assets/cards/thumb/event-enlightenment.webp" alt="" width="240" height="360" loading="lazy" decoding="async">
-          <img src="assets/cards/thumb/fool-sky_shot.webp" alt="" width="240" height="360" loading="lazy" decoding="async">
-          <img src="assets/cards/thumb/colorless-entropy.webp" alt="" width="240" height="360" loading="lazy" decoding="async">
-          <img src="assets/cards/thumb/token-luminesce.webp" alt="" width="240" height="360" loading="lazy" decoding="async">
-          <img src="assets/cards/thumb/regent-neutron_aegis.webp" alt="" width="240" height="360" loading="lazy" decoding="async">
-          <img src="assets/cards/thumb/defect-biased_cognition.webp" alt="" width="256" height="360" loading="lazy" decoding="async">
-          <img src="assets/cards/thumb/necrobinder-end_of_days.webp" alt="" width="240" height="360" loading="lazy" decoding="async">
-          <img src="assets/cards/thumb/ironclad-burning_pact.webp" alt="" width="240" height="360" loading="lazy" decoding="async">
-        </div>
-      </div>
-    </section>
-
-    <!-- Facts -->
-    <section class="wrap facts" aria-label="Mod overview facts">
-      <div class="fact" style="--c: var(--pink); --r: -2deg" data-reveal>
-        <p class="fact-num">719</p>
-        <p class="fact-label">cards</p>
-        <p class="fact-desc">All 577 main-game cards and 142 public-beta cards, with 545 reworked placements and layers.</p>
-      </div>
-      <div class="fact" style="--c: var(--yellow); --r: 1.5deg" data-reveal>
-        <p class="fact-num">12</p>
-        <p class="fact-label">packs</p>
-        <p class="fact-desc">Ironclad, Silent, Defect, Necrobinder, Regent, colorless, event, token, curse, status, quest and the Fool.</p>
-      </div>
-      <div class="fact" style="--c: var(--green); --r: -1deg" data-reveal>
-        <p class="fact-num">0</p>
-        <p class="fact-label">gameplay changes</p>
-        <p class="fact-desc">Visual only: no gameplay, balance or card-data changes, and flagged as not affecting gameplay.</p>
-      </div>
-      <div class="fact" style="--c: var(--blue); --r: 2deg" data-reveal>
-        <p class="fact-num">1</p>
-        <p class="fact-label">requirement</p>
-        <p class="fact-desc">BaseLib, which powers the settings menu and the live per-pack switches.</p>
-      </div>
-    </section>
-
-    <!-- 1.0 placement overhaul -->
-    <section id="placement" class="wrap section">
-      <div class="panel" style="--c: var(--pink)">
-        <div class="section-head">
-          <p class="sticker sticker-ink">New in 1.0</p>
-          <h2>Placement, fixed.</h2>
-          <p class="section-lead"><strong>The art placement is fixed, and it looks miles better.</strong> In 0.4, many cards had their main subject sitting low, half hidden behind the card text. For 1.0 the placement and layering were reworked on 545 of the 719 cards: each is re-framed around the subject of Mega Crit's original art, so the character or action sits above the text box and clear of the top edge.</p>
-        </div>
-        <img class="placement-shot" data-reveal src="assets/placement-1-0.webp" alt="Six cards shown in their 0.4 and 1.0 versions side by side: Hyperbeam, Covering Fire, Flatten, Meteor Strike, Cho Ki and Charge Battery. In 0.4 each subject sits low, under a shaded panel marking the card text; in 1.0 it sits above it." width="1600" height="900" loading="lazy" decoding="async">
-      </div>
-    </section>
-
-    <!-- Before / After -->
-    <section id="before-after" class="wrap section">
-      <div class="panel" style="--c: var(--blue)">
-        <div class="section-head">
-          <p class="sticker sticker-ink">Drag the sliders</p>
-          <h2>Past the frame.</h2>
-          <p class="section-lead"><strong>Everything outside the original portrait is new.</strong> Each slider compares Mega Crit's original portrait, at its true position and scale, with the extended full-art card. Focus a slider and use the Left and Right arrow keys to move it.</p>
+    <!-- Consolidated card examination: Before/after, Layered depth, Rarity finishes -->
+    <section id="examine" class="section">
+      <div class="wrap">
+        <div class="section-bar">
+          <div class="section-head">
+            <h2>Examine the artwork</h2>
+            <p class="section-lead">Compare extended portraits against the original art, test the layered depth preview, and inspect rarity finishes.</p>
+          </div>
+          <div class="segmented" role="tablist" aria-label="Card examination views" data-examine-tabs>
+            <button type="button" class="seg-btn" role="tab" id="examine-tab-compare" data-view="compare" aria-selected="true" aria-controls="examine-panel-compare" tabindex="0">Before and after</button>
+            <button type="button" class="seg-btn" role="tab" id="examine-tab-depth" data-view="depth" aria-selected="false" aria-controls="examine-panel-depth" tabindex="-1">Layered depth</button>
+            <button type="button" class="seg-btn" role="tab" id="examine-tab-finishes" data-view="finishes" aria-selected="false" aria-controls="examine-panel-finishes" tabindex="-1">Rarity finishes</button>
+          </div>
         </div>
 
-        <div class="ba-grid">
-          <figure class="ba-card" data-reveal style="--r: -1.5deg">
-            <div class="ba-viewport" data-ba>
-              <img class="ba-img" src="assets/ba-1-before.webp" alt="Crimson Mantle original game portrait positioned inside the darkened full-art canvas" width="640" height="960" loading="lazy" decoding="async">
-              <img class="ba-img ba-after" src="assets/ba-1-after.webp" alt="Crimson Mantle extended full-art version with sky and rising flames" width="640" height="960" loading="lazy" decoding="async">
-              <span class="ba-tag ba-tag-after" aria-hidden="true">Full art</span>
-              <span class="ba-tag ba-tag-before" aria-hidden="true">Original</span>
-              <div class="ba-divider" aria-hidden="true"><span class="ba-knob"><svg viewBox="0 0 24 24"><path d="M9 6 3 12l6 6M15 6l6 6-6 6"/></svg></span></div>
-              <input class="ba-range" type="range" min="0" max="100" value="52" aria-label="Compare original portrait and full art for Crimson Mantle">
+        <!-- View 1: Before and after -->
+        <div id="examine-panel-compare" class="examine-panel" role="tabpanel" aria-labelledby="examine-tab-compare" tabindex="0">
+          <h3 class="nojs-heading">Before and after</h3>
+          <p class="panel-note">Everything outside the center portrait is extended. <span class="js-only-inline">Drag a divider, or focus it and use the Left and Right arrow keys, to compare Mega Crit's original portrait at its true position with the full-art card.</span><span class="nojs-only-inline">Original game portraits are shown beside the extended full-art cards.</span></p>
+
+          <div class="ba-grid">
+            <figure class="ba-card">
+              <div class="ba-viewport" data-ba>
+                <img class="ba-img" src="assets/ba-1-before.webp" alt="Crimson Mantle original game portrait positioned inside the darkened full-art canvas" width="640" height="960" loading="lazy" decoding="async">
+                <img class="ba-img ba-after" src="assets/ba-1-after.webp" alt="Crimson Mantle extended full-art version with sky and rising flames" width="640" height="960" loading="lazy" decoding="async">
+                <span class="ba-tag ba-tag-after" aria-hidden="true">Full art</span>
+                <span class="ba-tag ba-tag-before" aria-hidden="true">Original</span>
+                <div class="ba-divider" aria-hidden="true"><span class="ba-knob"><svg viewBox="0 0 24 24"><path d="M9 6 3 12l6 6M15 6l6 6-6 6"/></svg></span></div>
+                <input class="ba-range" type="range" min="0" max="100" value="52" aria-valuetext="52% full art" aria-label="Compare original portrait and full art for Crimson Mantle">
+              </div>
+              <figcaption class="card-meta"><span class="meta-title">Crimson Mantle</span><span class="meta-sub">Ironclad, Rare</span></figcaption>
+            </figure>
+
+            <figure class="ba-card">
+              <div class="ba-viewport" data-ba>
+                <img class="ba-img" src="assets/ba-2-before.webp" alt="Seance original game portrait positioned inside the darkened full-art canvas" width="640" height="960" loading="lazy" decoding="async">
+                <img class="ba-img ba-after" src="assets/ba-2-after.webp" alt="Seance extended full-art version with spectral fire rising into the cavern" width="640" height="960" loading="lazy" decoding="async">
+                <span class="ba-tag ba-tag-after" aria-hidden="true">Full art</span>
+                <span class="ba-tag ba-tag-before" aria-hidden="true">Original</span>
+                <div class="ba-divider" aria-hidden="true"><span class="ba-knob"><svg viewBox="0 0 24 24"><path d="M9 6 3 12l6 6M15 6l6 6-6 6"/></svg></span></div>
+                <input class="ba-range" type="range" min="0" max="100" value="52" aria-valuetext="52% full art" aria-label="Compare original portrait and full art for Seance">
+              </div>
+              <figcaption class="card-meta"><span class="meta-title">Seance</span><span class="meta-sub">Necrobinder, Rare</span></figcaption>
+            </figure>
+
+            <figure class="ba-card">
+              <div class="ba-viewport" data-ba>
+                <img class="ba-img" src="assets/ba-3-before.webp" alt="Brighten Up original game portrait positioned inside the darkened full-art canvas" width="640" height="960" loading="lazy" decoding="async">
+                <img class="ba-img ba-after" src="assets/ba-3-after.webp" alt="Brighten Up extended full-art version for the Fool" width="640" height="960" loading="lazy" decoding="async">
+                <span class="ba-tag ba-tag-after" aria-hidden="true">Full art</span>
+                <span class="ba-tag ba-tag-before" aria-hidden="true">Original</span>
+                <div class="ba-divider" aria-hidden="true"><span class="ba-knob"><svg viewBox="0 0 24 24"><path d="M9 6 3 12l6 6M15 6l6 6-6 6"/></svg></span></div>
+                <input class="ba-range" type="range" min="0" max="100" value="52" aria-valuetext="52% full art" aria-label="Compare original portrait and full art for Brighten Up">
+              </div>
+              <figcaption class="card-meta"><span class="meta-title">Brighten Up</span><span class="meta-sub">The Fool, Rare</span></figcaption>
+            </figure>
+          </div>
+        </div>
+
+        <!-- View 2: Layered depth -->
+        <div id="examine-panel-depth" class="examine-panel" role="tabpanel" aria-labelledby="examine-tab-depth" tabindex="0" hidden>
+          <h3 class="nojs-heading">Layered depth</h3>
+          <div class="depth-layout">
+            <div class="depth-copy">
+              <p class="panel-note">Each layered card pairs a clean background plate with a foreground cutout that shifts toward your pointer, with a soft shadow and rim light.</p>
+              <p class="panel-note">Browser approximation: this preview moves the mod's shipped background and foreground layers in CSS rather than running the in-game Godot shader directly.</p>
+              <p class="depth-hint" data-depth-hint>Move your pointer over a card, drag across it, or focus a card and use arrow keys.</p>
             </div>
-            <figcaption class="ba-meta"><span class="ba-title">Crimson Mantle</span><span class="ba-sub">Ironclad · Rare</span></figcaption>
-          </figure>
 
-          <figure class="ba-card" data-reveal style="--r: 1deg">
-            <div class="ba-viewport" data-ba>
-              <img class="ba-img" src="assets/ba-2-before.webp" alt="Seance original game portrait positioned inside the darkened full-art canvas" width="640" height="960" loading="lazy" decoding="async">
-              <img class="ba-img ba-after" src="assets/ba-2-after.webp" alt="Seance extended full-art version with spectral fire rising into the cavern" width="640" height="960" loading="lazy" decoding="async">
-              <span class="ba-tag ba-tag-after" aria-hidden="true">Full art</span>
-              <span class="ba-tag ba-tag-before" aria-hidden="true">Original</span>
-              <div class="ba-divider" aria-hidden="true"><span class="ba-knob"><svg viewBox="0 0 24 24"><path d="M9 6 3 12l6 6M15 6l6 6-6 6"/></svg></span></div>
-              <input class="ba-range" type="range" min="0" max="100" value="52" aria-label="Compare original portrait and full art for Seance">
-            </div>
-            <figcaption class="ba-meta"><span class="ba-title">Seance</span><span class="ba-sub">Necrobinder · Rare</span></figcaption>
-          </figure>
+            <div class="depth-grid">
+              <figure class="depth-card-wrap">
+                <div class="depth-stage" data-depth-stage tabindex="0" role="group" aria-label="Interactive depth preview for Void Form. Use arrow keys to tilt, Escape to reset.">
+                  <img class="depth-layer depth-bg" src="assets/depth-1-bg.webp" alt="" width="600" height="900" loading="lazy" decoding="async">
+                  <div class="depth-inset-frame" aria-hidden="true"></div>
+                  <img class="depth-layer depth-shadow" src="assets/depth-1-fg.webp" alt="" width="600" height="900" loading="lazy" decoding="async" aria-hidden="true">
+                  <img class="depth-layer depth-fg" src="assets/depth-1-fg.webp" alt="Void Form foreground cutout over its constellation background" width="600" height="900" loading="lazy" decoding="async">
+                  <div class="depth-sheen" aria-hidden="true"></div>
+                  <img class="depth-still" src="assets/depth-1-still.webp" alt="Void Form layered card at rest" width="600" height="900" loading="lazy" decoding="async">
+                </div>
+                <figcaption class="card-meta"><span class="meta-title">Void Form</span><span class="meta-sub">Regent, Rare</span></figcaption>
+              </figure>
 
-          <figure class="ba-card" data-reveal style="--r: -0.5deg">
-            <div class="ba-viewport" data-ba>
-              <img class="ba-img" src="assets/ba-3-before.webp" alt="Brighten Up original game portrait positioned inside the darkened full-art canvas" width="640" height="960" loading="lazy" decoding="async">
-              <img class="ba-img ba-after" src="assets/ba-3-after.webp" alt="Brighten Up extended full-art version for the Fool" width="640" height="960" loading="lazy" decoding="async">
-              <span class="ba-tag ba-tag-after" aria-hidden="true">Full art</span>
-              <span class="ba-tag ba-tag-before" aria-hidden="true">Original</span>
-              <div class="ba-divider" aria-hidden="true"><span class="ba-knob"><svg viewBox="0 0 24 24"><path d="M9 6 3 12l6 6M15 6l6 6-6 6"/></svg></span></div>
-              <input class="ba-range" type="range" min="0" max="100" value="52" aria-label="Compare original portrait and full art for Brighten Up">
+              <figure class="depth-card-wrap">
+                <div class="depth-stage" data-depth-stage tabindex="0" role="group" aria-label="Interactive depth preview for Quadcast. Use arrow keys to tilt, Escape to reset.">
+                  <img class="depth-layer depth-bg" src="assets/depth-2-bg.webp" alt="" width="600" height="900" loading="lazy" decoding="async">
+                  <div class="depth-inset-frame" aria-hidden="true"></div>
+                  <img class="depth-layer depth-shadow" src="assets/depth-2-fg.webp" alt="" width="600" height="900" loading="lazy" decoding="async" aria-hidden="true">
+                  <img class="depth-layer depth-fg" src="assets/depth-2-fg.webp" alt="Quadcast foreground cutout over its swirling plasma vortex background" width="600" height="900" loading="lazy" decoding="async">
+                  <div class="depth-sheen" aria-hidden="true"></div>
+                  <img class="depth-still" src="assets/depth-2-still.webp" alt="Quadcast layered card at rest" width="600" height="900" loading="lazy" decoding="async">
+                </div>
+                <figcaption class="card-meta"><span class="meta-title">Quadcast</span><span class="meta-sub">Defect, Ancient</span></figcaption>
+              </figure>
             </div>
-            <figcaption class="ba-meta"><span class="ba-title">Brighten Up</span><span class="ba-sub">The Fool · Rare</span></figcaption>
-          </figure>
+          </div>
+        </div>
+
+        <!-- View 3: Rarity finishes -->
+        <div id="examine-panel-finishes" class="examine-panel" role="tabpanel" aria-labelledby="examine-tab-finishes" tabindex="0" hidden>
+          <h3 class="nojs-heading">Rarity finishes</h3>
+          <div class="finishes-note-bar">
+            <p class="panel-note">Real shader output: every loop below is rendered directly through the mod's Godot layer and effect shaders using the shipped tier values. Event, quest, status, and curse cards carry themed finishes too, and any finish can be faded, changed, or turned off in settings.</p>
+            <button type="button" class="anim-toggle" data-anim-toggle aria-pressed="false">Pause animations</button>
+          </div>
+
+          <div class="finishes-tray">
+            <ol class="finishes-grid">
+              <li class="finish-item">
+                <div class="finish-card"><img src="assets/finish-common-still.webp" data-still-src="assets/finish-common-still.webp" data-anim-src="assets/finish-common.webp" alt="Cloak of Stars rendered with the Common silver satin finish" width="360" height="540" loading="lazy" decoding="async"></div>
+                <div class="finish-head">
+                  <span class="finish-tier finish-tier-common">Common</span>
+                  <span class="finish-card-name">Cloak of Stars, Regent</span>
+                </div>
+                <h4 class="finish-name">Silver satin</h4>
+                <p>Subtle metallic sheen across starters, commons, and tokens.</p>
+              </li>
+              <li class="finish-item">
+                <div class="finish-card"><img src="assets/finish-uncommon-still.webp" data-still-src="assets/finish-uncommon-still.webp" data-anim-src="assets/finish-uncommon.webp" alt="Darkness rendered with the Uncommon pearl holo finish" width="360" height="540" loading="lazy" decoding="async"></div>
+                <div class="finish-head">
+                  <span class="finish-tier finish-tier-uncommon">Uncommon</span>
+                  <span class="finish-card-name">Darkness, Defect</span>
+                </div>
+                <h4 class="finish-name">Pearl holo</h4>
+                <p>Soft iridescent sweep with light surface sparkle.</p>
+              </li>
+              <li class="finish-item">
+                <div class="finish-card"><img src="assets/finish-rare-still.webp" data-still-src="assets/finish-rare-still.webp" data-anim-src="assets/finish-rare.webp" alt="Florescence rendered with the Rare gold foil finish, star glints, and subject aura" width="360" height="540" loading="lazy" decoding="async"></div>
+                <div class="finish-head">
+                  <span class="finish-tier finish-tier-rare">Rare</span>
+                  <span class="finish-card-name">Florescence, The Fool</span>
+                </div>
+                <h4 class="finish-name">Gold foil, glints, and aura</h4>
+                <p>Warm gold foil with star glints, backdrop dust, and a subject aura.</p>
+              </li>
+              <li class="finish-item">
+                <div class="finish-card"><img src="assets/finish-ancient-still.webp" data-still-src="assets/finish-ancient-still.webp" data-anim-src="assets/finish-ancient.webp" alt="Wraith Form rendered with the Ancient full prismatic finish and rainbow aura" width="360" height="540" loading="lazy" decoding="async"></div>
+                <div class="finish-head">
+                  <span class="finish-tier finish-tier-ancient">Ancient</span>
+                  <span class="finish-card-name">Wraith Form, Silent</span>
+                </div>
+                <h4 class="finish-name">Full prismatic and rainbow aura</h4>
+                <p>Full-spectrum prismatic sheen, dense sparkle, and a shifting aura.</p>
+              </li>
+            </ol>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- Depth -->
-    <section id="depth" class="wrap section">
-      <div class="panel panel-split" style="--c: var(--purple)">
+    <!-- Main gallery (with The Fool integrated) -->
+    <section id="gallery" class="section section-tinted">
+      <div class="wrap">
         <div class="section-head">
-          <p class="sticker sticker-ink">Layered depth</p>
-          <h2>It leans in.</h2>
-          <p class="section-lead">Each layered card pairs a clean background plate with a cut-out foreground that sits in front of the inset frame and shifts toward your cursor, with a soft shadow and rim light.</p>
-          <p class="section-small">This preview moves the shipped layers in your browser. It approximates the in-game shader rather than reproducing it exactly.</p>
-          <p class="depth-hint" data-depth-hint>Move your pointer over a card, or drag across it.</p>
-        </div>
-
-        <div class="depth-grid">
-          <figure class="depth-card-wrap" data-reveal style="--r: -3deg">
-            <div class="depth-stage" data-depth-stage>
-              <img class="depth-layer depth-bg" src="assets/depth-1-bg.webp" alt="" width="600" height="900" loading="lazy" decoding="async">
-              <div class="depth-inset-frame" aria-hidden="true"></div>
-              <img class="depth-layer depth-shadow" src="assets/depth-1-fg.webp" alt="" width="600" height="900" loading="lazy" decoding="async" aria-hidden="true">
-              <img class="depth-layer depth-fg" src="assets/depth-1-fg.webp" alt="Void Form foreground cutout over its constellation background" width="600" height="900" loading="lazy" decoding="async">
-              <div class="depth-sheen" aria-hidden="true"></div>
-              <img class="depth-still" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-src="assets/depth-1-still.webp" alt="Void Form layered card at rest" width="600" height="900" loading="lazy" decoding="async">
-            </div>
-            <figcaption class="depth-caption"><span class="ba-title">Void Form</span><span class="ba-sub">Regent · Rare</span></figcaption>
-          </figure>
-
-          <figure class="depth-card-wrap" data-reveal style="--r: 3deg">
-            <div class="depth-stage" data-depth-stage>
-              <img class="depth-layer depth-bg" src="assets/depth-2-bg.webp" alt="" width="600" height="900" loading="lazy" decoding="async">
-              <div class="depth-inset-frame" aria-hidden="true"></div>
-              <img class="depth-layer depth-shadow" src="assets/depth-2-fg.webp" alt="" width="600" height="900" loading="lazy" decoding="async" aria-hidden="true">
-              <img class="depth-layer depth-fg" src="assets/depth-2-fg.webp" alt="Quadcast foreground cutout over its swirling plasma vortex background" width="600" height="900" loading="lazy" decoding="async">
-              <div class="depth-sheen" aria-hidden="true"></div>
-              <img class="depth-still" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-src="assets/depth-2-still.webp" alt="Quadcast layered card at rest" width="600" height="900" loading="lazy" decoding="async">
-            </div>
-            <figcaption class="depth-caption"><span class="ba-title">Quadcast</span><span class="ba-sub">Defect · Ancient</span></figcaption>
-          </figure>
-        </div>
-      </div>
-    </section>
-
-    <!-- Rarity finishes -->
-    <section id="finishes" class="wrap section">
-      <div class="panel panel-ink">
-        <div class="section-head section-head-center">
-          <p class="sticker sticker-rainbow">Rarity finishes</p>
-          <h2>The rarer, the shinier.</h2>
-          <p class="section-lead">Finishes climb with each card's real game rarity. Every loop below is rendered through the mod's own layer and effect shaders, using the shipped tier values.</p>
-        </div>
-
-        <ol class="ladder">
-          <li class="rung" style="--step: 0" data-reveal>
-            <div class="rung-card"><img src="assets/finish-common-still.webp" data-still-src="assets/finish-common-still.webp" data-anim-src="assets/finish-common.webp" alt="Cloak of Stars rendered with the Common silver satin finish" width="360" height="540" loading="lazy" decoding="async"></div>
-            <span class="tier tier-common">Common</span>
-            <h3>Silver satin</h3>
-            <p class="rung-card-name">Cloak of Stars · Regent</p>
-            <p>A subtle metallic sheen across starters, commons and tokens.</p>
-          </li>
-          <li class="rung" style="--step: 1" data-reveal>
-            <div class="rung-card"><img src="assets/finish-uncommon-still.webp" data-still-src="assets/finish-uncommon-still.webp" data-anim-src="assets/finish-uncommon.webp" alt="Darkness rendered with the Uncommon pearl holo finish" width="360" height="540" loading="lazy" decoding="async"></div>
-            <span class="tier tier-uncommon">Uncommon</span>
-            <h3>Pearl holo</h3>
-            <p class="rung-card-name">Darkness · Defect</p>
-            <p>A soft iridescent sweep with light surface sparkle.</p>
-          </li>
-          <li class="rung" style="--step: 2" data-reveal>
-            <div class="rung-card"><img src="assets/finish-rare-still.webp" data-still-src="assets/finish-rare-still.webp" data-anim-src="assets/finish-rare.webp" alt="Florescence rendered with the Rare gold foil finish, star glints and subject aura" width="360" height="540" loading="lazy" decoding="async"></div>
-            <span class="tier tier-rare">Rare</span>
-            <h3>Gold foil, glints &amp; aura</h3>
-            <p class="rung-card-name">Florescence · The Fool</p>
-            <p>Warm gold foil with star glints, backdrop dust and a glowing subject aura.</p>
-          </li>
-          <li class="rung" style="--step: 3" data-reveal>
-            <div class="rung-card"><img src="assets/finish-ancient-still.webp" data-still-src="assets/finish-ancient-still.webp" data-anim-src="assets/finish-ancient.webp" alt="Wraith Form rendered with the Ancient full prismatic finish and rainbow aura" width="360" height="540" loading="lazy" decoding="async"></div>
-            <span class="tier tier-ancient">Ancient</span>
-            <h3>Full prismatic &amp; rainbow aura</h3>
-            <p class="rung-card-name">Wraith Form · Silent</p>
-            <p>Full-spectrum prismatic sheen, dense sparkle and a shifting rainbow aura.</p>
-          </li>
-        </ol>
-
-        <p class="section-small section-small-center">Event, quest, status and curse cards carry their own themed finishes too, and every finish can be faded, switched to another surface style or turned off in settings.</p>
-      </div>
-    </section>
-
-    <!-- The Fool -->
-    <section id="the-fool" class="wrap section">
-      <div class="panel" style="--c: var(--pink)">
-        <div class="section-head">
-          <p class="sticker sticker-yellow">The Fool · public beta gallery</p>
-          <h2>Enter the Fool.</h2>
-          <p class="section-lead">A sample of the Fool’s 92 cards from the public beta, with full-art extensions and layered depth. Pick up any card for a closer look.</p>
-        </div>
-
-        <div class="table-spread" data-lightbox-group>
-          <button type="button" class="spread-card" style="--r:-6deg; --y: 10px" data-lightbox-item data-full="assets/cards/full/fool-divine_shot.webp" data-name="Divine Shot" data-meta="The Fool · Ancient">
-            <span class="card-face" data-tilt><img src="assets/cards/thumb/fool-divine_shot.webp" alt="Divine Shot — The Fool Ancient full-art card" width="256" height="360" loading="lazy" decoding="async"></span>
-            <span class="spread-name">Divine Shot <em>Ancient</em></span>
-          </button>
-          <button type="button" class="spread-card" style="--r:4deg; --y: -6px" data-lightbox-item data-full="assets/cards/full/fool-lost_lute.webp" data-name="Lost Lute" data-meta="The Fool · Ancient">
-            <span class="card-face" data-tilt><img src="assets/cards/thumb/fool-lost_lute.webp" alt="Lost Lute — The Fool Ancient full-art card" width="256" height="360" loading="lazy" decoding="async"></span>
-            <span class="spread-name">Lost Lute <em>Ancient</em></span>
-          </button>
-          <button type="button" class="spread-card" style="--r:-3deg; --y: 14px" data-lightbox-item data-full="assets/cards/full/fool-mythic_form.webp" data-name="Mythic Form" data-meta="The Fool · Rare">
-            <span class="card-face" data-tilt><img src="assets/cards/thumb/fool-mythic_form.webp" alt="Mythic Form — The Fool Rare full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
-            <span class="spread-name">Mythic Form <em>Rare</em></span>
-          </button>
-          <button type="button" class="spread-card" style="--r:7deg; --y: 0px" data-lightbox-item data-full="assets/cards/full/fool-show_off.webp" data-name="Show Off" data-meta="The Fool · Rare">
-            <span class="card-face" data-tilt><img src="assets/cards/thumb/fool-show_off.webp" alt="Show Off — The Fool Rare full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
-            <span class="spread-name">Show Off <em>Rare</em></span>
-          </button>
-          <button type="button" class="spread-card" style="--r:3deg; --y: -10px" data-lightbox-item data-full="assets/cards/full/fool-lullaby.webp" data-name="Lullaby" data-meta="The Fool · Rare">
-            <span class="card-face" data-tilt><img src="assets/cards/thumb/fool-lullaby.webp" alt="Lullaby — The Fool Rare full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
-            <span class="spread-name">Lullaby <em>Rare</em></span>
-          </button>
-          <button type="button" class="spread-card" style="--r:-5deg; --y: 8px" data-lightbox-item data-full="assets/cards/full/fool-ecstasy.webp" data-name="Ecstasy" data-meta="The Fool · Rare">
-            <span class="card-face" data-tilt><img src="assets/cards/thumb/fool-ecstasy.webp" alt="Ecstasy — The Fool Rare full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
-            <span class="spread-name">Ecstasy <em>Rare</em></span>
-          </button>
-          <button type="button" class="spread-card" style="--r:5deg; --y: -4px" data-lightbox-item data-full="assets/cards/full/fool-sky_shot.webp" data-name="Sky Shot" data-meta="The Fool · Rare">
-            <span class="card-face" data-tilt><img src="assets/cards/thumb/fool-sky_shot.webp" alt="Sky Shot — The Fool Rare full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
-            <span class="spread-name">Sky Shot <em>Rare</em></span>
-          </button>
-          <button type="button" class="spread-card" style="--r:-2deg; --y: 12px" data-lightbox-item data-full="assets/cards/full/fool-cho_barbs.webp" data-name="Cho Barbs" data-meta="The Fool · Common">
-            <span class="card-face" data-tilt><img src="assets/cards/thumb/fool-cho_barbs.webp" alt="Cho Barbs — The Fool Common full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
-            <span class="spread-name">Cho Barbs <em>Common</em></span>
-          </button>
-        </div>
-      </div>
-    </section>
-
-    <!-- Gallery -->
-    <section id="gallery" class="wrap section">
-      <div class="panel gallery-panel" data-pool="ironclad">
-        <div class="section-head">
-          <p class="sticker sticker-ink">Card gallery</p>
-          <h2>Pick a pool.</h2>
-          <p class="section-lead">A sample from every base-game character, the colorless cards and the special pools. Choose a pool, then open any card at full size.</p>
+          <h2>Card gallery</h2>
+          <p class="section-lead">Samples from 10 of the 12 packs, including the Fool from the public beta. Pick a pool and select any card to open it at full size.</p>
         </div>
 
         <div class="tablist" role="tablist" aria-label="Card pools" data-gallery-tabs>
@@ -409,6 +309,7 @@
           <button type="button" class="tab-btn" role="tab" id="tab-defect" data-pool="defect" aria-selected="false" aria-controls="panel-defect" tabindex="-1">Defect</button>
           <button type="button" class="tab-btn" role="tab" id="tab-necrobinder" data-pool="necrobinder" aria-selected="false" aria-controls="panel-necrobinder" tabindex="-1">Necrobinder</button>
           <button type="button" class="tab-btn" role="tab" id="tab-regent" data-pool="regent" aria-selected="false" aria-controls="panel-regent" tabindex="-1">Regent</button>
+          <button type="button" class="tab-btn" role="tab" id="tab-fool" data-pool="fool" aria-selected="false" aria-controls="panel-fool" tabindex="-1">The Fool</button>
           <button type="button" class="tab-btn" role="tab" id="tab-colorless" data-pool="colorless" aria-selected="false" aria-controls="panel-colorless" tabindex="-1">Colorless</button>
           <button type="button" class="tab-btn" role="tab" id="tab-event" data-pool="event" aria-selected="false" aria-controls="panel-event" tabindex="-1">Event</button>
           <button type="button" class="tab-btn" role="tab" id="tab-curse" data-pool="curse" aria-selected="false" aria-controls="panel-curse" tabindex="-1">Curse</button>
@@ -417,457 +318,434 @@
 
         <!-- Ironclad -->
         <div id="panel-ironclad" class="tabpanel" role="tabpanel" aria-labelledby="tab-ironclad">
+          <h3 class="nojs-heading">Ironclad</h3>
           <div class="card-grid" data-lightbox-group>
-            <button type="button" class="card-tile" data-lightbox-item data-full="assets/cards/full/ironclad-break.webp" data-name="Break" data-meta="Ironclad · Ancient">
-              <span class="card-face" data-tilt><img src="assets/cards/thumb/ironclad-break.webp" alt="Break — Ironclad Ancient full-art card" width="256" height="360" loading="lazy" decoding="async"></span>
-              <span class="tile-name">Break <em>Ancient</em></span>
-            </button>
-            <button type="button" class="card-tile" data-lightbox-item data-full="assets/cards/full/ironclad-corruption.webp" data-name="Corruption" data-meta="Ironclad · Ancient">
-              <span class="card-face" data-tilt><img src="assets/cards/thumb/ironclad-corruption.webp" alt="Corruption — Ironclad Ancient full-art card" width="256" height="360" loading="lazy" decoding="async"></span>
-              <span class="tile-name">Corruption <em>Ancient</em></span>
-            </button>
-            <button type="button" class="card-tile" data-lightbox-item data-full="assets/cards/full/ironclad-demon_form.webp" data-name="Demon Form" data-meta="Ironclad · Rare">
-              <span class="card-face" data-tilt><img src="assets/cards/thumb/ironclad-demon_form.webp" alt="Demon Form — Ironclad Rare full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
-              <span class="tile-name">Demon Form <em>Rare</em></span>
-            </button>
-            <button type="button" class="card-tile" data-lightbox-item data-full="assets/cards/full/ironclad-impervious.webp" data-name="Impervious" data-meta="Ironclad · Rare">
-              <span class="card-face" data-tilt><img src="assets/cards/thumb/ironclad-impervious.webp" alt="Impervious — Ironclad Rare full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
-              <span class="tile-name">Impervious <em>Rare</em></span>
-            </button>
-            <button type="button" class="card-tile" data-lightbox-item data-full="assets/cards/full/ironclad-conflagration.webp" data-name="Conflagration" data-meta="Ironclad · Rare">
-              <span class="card-face" data-tilt><img src="assets/cards/thumb/ironclad-conflagration.webp" alt="Conflagration — Ironclad Rare full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
-              <span class="tile-name">Conflagration <em>Rare</em></span>
-            </button>
-            <button type="button" class="card-tile" data-lightbox-item data-full="assets/cards/full/ironclad-burning_pact.webp" data-name="Burning Pact" data-meta="Ironclad · Uncommon">
-              <span class="card-face" data-tilt><img src="assets/cards/thumb/ironclad-burning_pact.webp" alt="Burning Pact — Ironclad Uncommon full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
-              <span class="tile-name">Burning Pact <em>Uncommon</em></span>
-            </button>
+            <a class="card-tile" href="assets/cards/full/ironclad-break.webp" data-lightbox-item data-name="Break" data-pool-label="Ironclad" data-rarity="Ancient">
+              <span class="card-face"><img src="assets/cards/thumb/ironclad-break.webp" alt="Break, Ironclad Ancient full-art card" width="256" height="360" loading="lazy" decoding="async"></span>
+              <span class="tile-name">Break <span class="tile-rarity">Ancient</span></span>
+            </a>
+            <a class="card-tile" href="assets/cards/full/ironclad-corruption.webp" data-lightbox-item data-name="Corruption" data-pool-label="Ironclad" data-rarity="Ancient">
+              <span class="card-face"><img src="assets/cards/thumb/ironclad-corruption.webp" alt="Corruption, Ironclad Ancient full-art card" width="256" height="360" loading="lazy" decoding="async"></span>
+              <span class="tile-name">Corruption <span class="tile-rarity">Ancient</span></span>
+            </a>
+            <a class="card-tile" href="assets/cards/full/ironclad-demon_form.webp" data-lightbox-item data-name="Demon Form" data-pool-label="Ironclad" data-rarity="Rare">
+              <span class="card-face"><img src="assets/cards/thumb/ironclad-demon_form.webp" alt="Demon Form, Ironclad Rare full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
+              <span class="tile-name">Demon Form <span class="tile-rarity">Rare</span></span>
+            </a>
+            <a class="card-tile" href="assets/cards/full/ironclad-impervious.webp" data-lightbox-item data-name="Impervious" data-pool-label="Ironclad" data-rarity="Rare">
+              <span class="card-face"><img src="assets/cards/thumb/ironclad-impervious.webp" alt="Impervious, Ironclad Rare full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
+              <span class="tile-name">Impervious <span class="tile-rarity">Rare</span></span>
+            </a>
+            <a class="card-tile" href="assets/cards/full/ironclad-conflagration.webp" data-lightbox-item data-name="Conflagration" data-pool-label="Ironclad" data-rarity="Rare">
+              <span class="card-face"><img src="assets/cards/thumb/ironclad-conflagration.webp" alt="Conflagration, Ironclad Rare full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
+              <span class="tile-name">Conflagration <span class="tile-rarity">Rare</span></span>
+            </a>
+            <a class="card-tile" href="assets/cards/full/ironclad-burning_pact.webp" data-lightbox-item data-name="Burning Pact" data-pool-label="Ironclad" data-rarity="Uncommon">
+              <span class="card-face"><img src="assets/cards/thumb/ironclad-burning_pact.webp" alt="Burning Pact, Ironclad Uncommon full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
+              <span class="tile-name">Burning Pact <span class="tile-rarity">Uncommon</span></span>
+            </a>
           </div>
         </div>
+
         <!-- Silent -->
         <div id="panel-silent" class="tabpanel" role="tabpanel" aria-labelledby="tab-silent" hidden>
+          <h3 class="nojs-heading">Silent</h3>
           <div class="card-grid" data-lightbox-group>
-            <button type="button" class="card-tile" data-lightbox-item data-full="assets/cards/full/silent-wraith_form.webp" data-name="Wraith Form" data-meta="Silent · Ancient">
-              <span class="card-face" data-tilt><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-src="assets/cards/thumb/silent-wraith_form.webp" alt="Wraith Form — Silent Ancient full-art card" width="256" height="360" loading="lazy" decoding="async"></span>
-              <span class="tile-name">Wraith Form <em>Ancient</em></span>
-            </button>
-            <button type="button" class="card-tile" data-lightbox-item data-full="assets/cards/full/silent-suppress.webp" data-name="Suppress" data-meta="Silent · Ancient">
-              <span class="card-face" data-tilt><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-src="assets/cards/thumb/silent-suppress.webp" alt="Suppress — Silent Ancient full-art card" width="256" height="360" loading="lazy" decoding="async"></span>
-              <span class="tile-name">Suppress <em>Ancient</em></span>
-            </button>
-            <button type="button" class="card-tile" data-lightbox-item data-full="assets/cards/full/silent-afterimage.webp" data-name="Afterimage" data-meta="Silent · Rare">
-              <span class="card-face" data-tilt><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-src="assets/cards/thumb/silent-afterimage.webp" alt="Afterimage — Silent Rare full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
-              <span class="tile-name">Afterimage <em>Rare</em></span>
-            </button>
-            <button type="button" class="card-tile" data-lightbox-item data-full="assets/cards/full/silent-fan_of_knives.webp" data-name="Fan of Knives" data-meta="Silent · Rare">
-              <span class="card-face" data-tilt><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-src="assets/cards/thumb/silent-fan_of_knives.webp" alt="Fan of Knives — Silent Rare full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
-              <span class="tile-name">Fan of Knives <em>Rare</em></span>
-            </button>
-            <button type="button" class="card-tile" data-lightbox-item data-full="assets/cards/full/silent-grand_finale.webp" data-name="Grand Finale" data-meta="Silent · Rare">
-              <span class="card-face" data-tilt><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-src="assets/cards/thumb/silent-grand_finale.webp" alt="Grand Finale — Silent Rare full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
-              <span class="tile-name">Grand Finale <em>Rare</em></span>
-            </button>
-            <button type="button" class="card-tile" data-lightbox-item data-full="assets/cards/full/silent-serpent_form.webp" data-name="Serpent Form" data-meta="Silent · Rare">
-              <span class="card-face" data-tilt><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-src="assets/cards/thumb/silent-serpent_form.webp" alt="Serpent Form — Silent Rare full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
-              <span class="tile-name">Serpent Form <em>Rare</em></span>
-            </button>
+            <a class="card-tile" href="assets/cards/full/silent-wraith_form.webp" data-lightbox-item data-name="Wraith Form" data-pool-label="Silent" data-rarity="Ancient">
+              <span class="card-face"><img src="assets/cards/thumb/silent-wraith_form.webp" alt="Wraith Form, Silent Ancient full-art card" width="256" height="360" loading="lazy" decoding="async"></span>
+              <span class="tile-name">Wraith Form <span class="tile-rarity">Ancient</span></span>
+            </a>
+            <a class="card-tile" href="assets/cards/full/silent-suppress.webp" data-lightbox-item data-name="Suppress" data-pool-label="Silent" data-rarity="Ancient">
+              <span class="card-face"><img src="assets/cards/thumb/silent-suppress.webp" alt="Suppress, Silent Ancient full-art card" width="256" height="360" loading="lazy" decoding="async"></span>
+              <span class="tile-name">Suppress <span class="tile-rarity">Ancient</span></span>
+            </a>
+            <a class="card-tile" href="assets/cards/full/silent-afterimage.webp" data-lightbox-item data-name="Afterimage" data-pool-label="Silent" data-rarity="Rare">
+              <span class="card-face"><img src="assets/cards/thumb/silent-afterimage.webp" alt="Afterimage, Silent Rare full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
+              <span class="tile-name">Afterimage <span class="tile-rarity">Rare</span></span>
+            </a>
+            <a class="card-tile" href="assets/cards/full/silent-fan_of_knives.webp" data-lightbox-item data-name="Fan of Knives" data-pool-label="Silent" data-rarity="Rare">
+              <span class="card-face"><img src="assets/cards/thumb/silent-fan_of_knives.webp" alt="Fan of Knives, Silent Rare full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
+              <span class="tile-name">Fan of Knives <span class="tile-rarity">Rare</span></span>
+            </a>
+            <a class="card-tile" href="assets/cards/full/silent-grand_finale.webp" data-lightbox-item data-name="Grand Finale" data-pool-label="Silent" data-rarity="Rare">
+              <span class="card-face"><img src="assets/cards/thumb/silent-grand_finale.webp" alt="Grand Finale, Silent Rare full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
+              <span class="tile-name">Grand Finale <span class="tile-rarity">Rare</span></span>
+            </a>
+            <a class="card-tile" href="assets/cards/full/silent-serpent_form.webp" data-lightbox-item data-name="Serpent Form" data-pool-label="Silent" data-rarity="Rare">
+              <span class="card-face"><img src="assets/cards/thumb/silent-serpent_form.webp" alt="Serpent Form, Silent Rare full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
+              <span class="tile-name">Serpent Form <span class="tile-rarity">Rare</span></span>
+            </a>
           </div>
         </div>
 
         <!-- Defect -->
         <div id="panel-defect" class="tabpanel" role="tabpanel" aria-labelledby="tab-defect" hidden>
+          <h3 class="nojs-heading">Defect</h3>
           <div class="card-grid" data-lightbox-group>
-            <button type="button" class="card-tile" data-lightbox-item data-full="assets/cards/full/defect-biased_cognition.webp" data-name="Biased Cognition" data-meta="Defect · Ancient">
-              <span class="card-face" data-tilt><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-src="assets/cards/thumb/defect-biased_cognition.webp" alt="Biased Cognition — Defect Ancient full-art card" width="256" height="360" loading="lazy" decoding="async"></span>
-              <span class="tile-name">Biased Cognition <em>Ancient</em></span>
-            </button>
-            <button type="button" class="card-tile" data-lightbox-item data-full="assets/cards/full/defect-quadcast.webp" data-name="Quadcast" data-meta="Defect · Ancient">
-              <span class="card-face" data-tilt><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-src="assets/cards/thumb/defect-quadcast.webp" alt="Quadcast — Defect Ancient full-art card" width="256" height="360" loading="lazy" decoding="async"></span>
-              <span class="tile-name">Quadcast <em>Ancient</em></span>
-            </button>
-            <button type="button" class="card-tile" data-lightbox-item data-full="assets/cards/full/defect-echo_form.webp" data-name="Echo Form" data-meta="Defect · Rare">
-              <span class="card-face" data-tilt><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-src="assets/cards/thumb/defect-echo_form.webp" alt="Echo Form — Defect Rare full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
-              <span class="tile-name">Echo Form <em>Rare</em></span>
-            </button>
-            <button type="button" class="card-tile" data-lightbox-item data-full="assets/cards/full/defect-creative_ai.webp" data-name="Creative AI" data-meta="Defect · Rare">
-              <span class="card-face" data-tilt><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-src="assets/cards/thumb/defect-creative_ai.webp" alt="Creative AI — Defect Rare full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
-              <span class="tile-name">Creative AI <em>Rare</em></span>
-            </button>
-            <button type="button" class="card-tile" data-lightbox-item data-full="assets/cards/full/defect-genetic_algorithm.webp" data-name="Genetic Algorithm" data-meta="Defect · Rare">
-              <span class="card-face" data-tilt><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-src="assets/cards/thumb/defect-genetic_algorithm.webp" alt="Genetic Algorithm — Defect Rare full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
-              <span class="tile-name">Genetic Algorithm <em>Rare</em></span>
-            </button>
-            <button type="button" class="card-tile" data-lightbox-item data-full="assets/cards/full/defect-glacier.webp" data-name="Glacier" data-meta="Defect · Uncommon">
-              <span class="card-face" data-tilt><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-src="assets/cards/thumb/defect-glacier.webp" alt="Glacier — Defect Uncommon full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
-              <span class="tile-name">Glacier <em>Uncommon</em></span>
-            </button>
+            <a class="card-tile" href="assets/cards/full/defect-biased_cognition.webp" data-lightbox-item data-name="Biased Cognition" data-pool-label="Defect" data-rarity="Ancient">
+              <span class="card-face"><img src="assets/cards/thumb/defect-biased_cognition.webp" alt="Biased Cognition, Defect Ancient full-art card" width="256" height="360" loading="lazy" decoding="async"></span>
+              <span class="tile-name">Biased Cognition <span class="tile-rarity">Ancient</span></span>
+            </a>
+            <a class="card-tile" href="assets/cards/full/defect-quadcast.webp" data-lightbox-item data-name="Quadcast" data-pool-label="Defect" data-rarity="Ancient">
+              <span class="card-face"><img src="assets/cards/thumb/defect-quadcast.webp" alt="Quadcast, Defect Ancient full-art card" width="256" height="360" loading="lazy" decoding="async"></span>
+              <span class="tile-name">Quadcast <span class="tile-rarity">Ancient</span></span>
+            </a>
+            <a class="card-tile" href="assets/cards/full/defect-echo_form.webp" data-lightbox-item data-name="Echo Form" data-pool-label="Defect" data-rarity="Rare">
+              <span class="card-face"><img src="assets/cards/thumb/defect-echo_form.webp" alt="Echo Form, Defect Rare full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
+              <span class="tile-name">Echo Form <span class="tile-rarity">Rare</span></span>
+            </a>
+            <a class="card-tile" href="assets/cards/full/defect-creative_ai.webp" data-lightbox-item data-name="Creative AI" data-pool-label="Defect" data-rarity="Rare">
+              <span class="card-face"><img src="assets/cards/thumb/defect-creative_ai.webp" alt="Creative AI, Defect Rare full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
+              <span class="tile-name">Creative AI <span class="tile-rarity">Rare</span></span>
+            </a>
+            <a class="card-tile" href="assets/cards/full/defect-genetic_algorithm.webp" data-lightbox-item data-name="Genetic Algorithm" data-pool-label="Defect" data-rarity="Rare">
+              <span class="card-face"><img src="assets/cards/thumb/defect-genetic_algorithm.webp" alt="Genetic Algorithm, Defect Rare full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
+              <span class="tile-name">Genetic Algorithm <span class="tile-rarity">Rare</span></span>
+            </a>
+            <a class="card-tile" href="assets/cards/full/defect-glacier.webp" data-lightbox-item data-name="Glacier" data-pool-label="Defect" data-rarity="Uncommon">
+              <span class="card-face"><img src="assets/cards/thumb/defect-glacier.webp" alt="Glacier, Defect Uncommon full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
+              <span class="tile-name">Glacier <span class="tile-rarity">Uncommon</span></span>
+            </a>
           </div>
         </div>
 
         <!-- Necrobinder -->
         <div id="panel-necrobinder" class="tabpanel" role="tabpanel" aria-labelledby="tab-necrobinder" hidden>
+          <h3 class="nojs-heading">Necrobinder</h3>
           <div class="card-grid" data-lightbox-group>
-            <button type="button" class="card-tile" data-lightbox-item data-full="assets/cards/full/necrobinder-protector.webp" data-name="Protector" data-meta="Necrobinder · Ancient">
-              <span class="card-face" data-tilt><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-src="assets/cards/thumb/necrobinder-protector.webp" alt="Protector — Necrobinder Ancient full-art card" width="256" height="360" loading="lazy" decoding="async"></span>
-              <span class="tile-name">Protector <em>Ancient</em></span>
-            </button>
-            <button type="button" class="card-tile" data-lightbox-item data-full="assets/cards/full/necrobinder-forbidden_grimoire.webp" data-name="Forbidden Grimoire" data-meta="Necrobinder · Ancient">
-              <span class="card-face" data-tilt><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-src="assets/cards/thumb/necrobinder-forbidden_grimoire.webp" alt="Forbidden Grimoire — Necrobinder Ancient full-art card" width="256" height="360" loading="lazy" decoding="async"></span>
-              <span class="tile-name">Forbidden Grimoire <em>Ancient</em></span>
-            </button>
-            <button type="button" class="card-tile" data-lightbox-item data-full="assets/cards/full/necrobinder-reaper_form.webp" data-name="Reaper Form" data-meta="Necrobinder · Rare">
-              <span class="card-face" data-tilt><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-src="assets/cards/thumb/necrobinder-reaper_form.webp" alt="Reaper Form — Necrobinder Rare full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
-              <span class="tile-name">Reaper Form <em>Rare</em></span>
-            </button>
-            <button type="button" class="card-tile" data-lightbox-item data-full="assets/cards/full/necrobinder-end_of_days.webp" data-name="End of Days" data-meta="Necrobinder · Rare">
-              <span class="card-face" data-tilt><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-src="assets/cards/thumb/necrobinder-end_of_days.webp" alt="End of Days — Necrobinder Rare full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
-              <span class="tile-name">End of Days <em>Rare</em></span>
-            </button>
-            <button type="button" class="card-tile" data-lightbox-item data-full="assets/cards/full/necrobinder-necro_mastery.webp" data-name="Necro Mastery" data-meta="Necrobinder · Rare">
-              <span class="card-face" data-tilt><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-src="assets/cards/thumb/necrobinder-necro_mastery.webp" alt="Necro Mastery — Necrobinder Rare full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
-              <span class="tile-name">Necro Mastery <em>Rare</em></span>
-            </button>
-            <button type="button" class="card-tile" data-lightbox-item data-full="assets/cards/full/necrobinder-countdown.webp" data-name="Countdown" data-meta="Necrobinder · Uncommon">
-              <span class="card-face" data-tilt><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-src="assets/cards/thumb/necrobinder-countdown.webp" alt="Countdown — Necrobinder Uncommon full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
-              <span class="tile-name">Countdown <em>Uncommon</em></span>
-            </button>
+            <a class="card-tile" href="assets/cards/full/necrobinder-protector.webp" data-lightbox-item data-name="Protector" data-pool-label="Necrobinder" data-rarity="Ancient">
+              <span class="card-face"><img src="assets/cards/thumb/necrobinder-protector.webp" alt="Protector, Necrobinder Ancient full-art card" width="256" height="360" loading="lazy" decoding="async"></span>
+              <span class="tile-name">Protector <span class="tile-rarity">Ancient</span></span>
+            </a>
+            <a class="card-tile" href="assets/cards/full/necrobinder-forbidden_grimoire.webp" data-lightbox-item data-name="Forbidden Grimoire" data-pool-label="Necrobinder" data-rarity="Ancient">
+              <span class="card-face"><img src="assets/cards/thumb/necrobinder-forbidden_grimoire.webp" alt="Forbidden Grimoire, Necrobinder Ancient full-art card" width="256" height="360" loading="lazy" decoding="async"></span>
+              <span class="tile-name">Forbidden Grimoire <span class="tile-rarity">Ancient</span></span>
+            </a>
+            <a class="card-tile" href="assets/cards/full/necrobinder-reaper_form.webp" data-lightbox-item data-name="Reaper Form" data-pool-label="Necrobinder" data-rarity="Rare">
+              <span class="card-face"><img src="assets/cards/thumb/necrobinder-reaper_form.webp" alt="Reaper Form, Necrobinder Rare full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
+              <span class="tile-name">Reaper Form <span class="tile-rarity">Rare</span></span>
+            </a>
+            <a class="card-tile" href="assets/cards/full/necrobinder-end_of_days.webp" data-lightbox-item data-name="End of Days" data-pool-label="Necrobinder" data-rarity="Rare">
+              <span class="card-face"><img src="assets/cards/thumb/necrobinder-end_of_days.webp" alt="End of Days, Necrobinder Rare full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
+              <span class="tile-name">End of Days <span class="tile-rarity">Rare</span></span>
+            </a>
+            <a class="card-tile" href="assets/cards/full/necrobinder-necro_mastery.webp" data-lightbox-item data-name="Necro Mastery" data-pool-label="Necrobinder" data-rarity="Rare">
+              <span class="card-face"><img src="assets/cards/thumb/necrobinder-necro_mastery.webp" alt="Necro Mastery, Necrobinder Rare full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
+              <span class="tile-name">Necro Mastery <span class="tile-rarity">Rare</span></span>
+            </a>
+            <a class="card-tile" href="assets/cards/full/necrobinder-countdown.webp" data-lightbox-item data-name="Countdown" data-pool-label="Necrobinder" data-rarity="Uncommon">
+              <span class="card-face"><img src="assets/cards/thumb/necrobinder-countdown.webp" alt="Countdown, Necrobinder Uncommon full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
+              <span class="tile-name">Countdown <span class="tile-rarity">Uncommon</span></span>
+            </a>
           </div>
         </div>
 
         <!-- Regent -->
         <div id="panel-regent" class="tabpanel" role="tabpanel" aria-labelledby="tab-regent" hidden>
+          <h3 class="nojs-heading">Regent</h3>
           <div class="card-grid" data-lightbox-group>
-            <button type="button" class="card-tile" data-lightbox-item data-full="assets/cards/full/regent-the_sealed_throne.webp" data-name="The Sealed Throne" data-meta="Regent · Ancient">
-              <span class="card-face" data-tilt><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-src="assets/cards/thumb/regent-the_sealed_throne.webp" alt="The Sealed Throne — Regent Ancient full-art card" width="256" height="360" loading="lazy" decoding="async"></span>
-              <span class="tile-name">The Sealed Throne <em>Ancient</em></span>
-            </button>
-            <button type="button" class="card-tile" data-lightbox-item data-full="assets/cards/full/regent-meteor_shower.webp" data-name="Meteor Shower" data-meta="Regent · Ancient">
-              <span class="card-face" data-tilt><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-src="assets/cards/thumb/regent-meteor_shower.webp" alt="Meteor Shower — Regent Ancient full-art card" width="256" height="360" loading="lazy" decoding="async"></span>
-              <span class="tile-name">Meteor Shower <em>Ancient</em></span>
-            </button>
-            <button type="button" class="card-tile" data-lightbox-item data-full="assets/cards/full/regent-void_form.webp" data-name="Void Form" data-meta="Regent · Rare">
-              <span class="card-face" data-tilt><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-src="assets/cards/thumb/regent-void_form.webp" alt="Void Form — Regent Rare full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
-              <span class="tile-name">Void Form <em>Rare</em></span>
-            </button>
-            <button type="button" class="card-tile" data-lightbox-item data-full="assets/cards/full/regent-neutron_aegis.webp" data-name="Neutron Aegis" data-meta="Regent · Rare">
-              <span class="card-face" data-tilt><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-src="assets/cards/thumb/regent-neutron_aegis.webp" alt="Neutron Aegis — Regent Rare full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
-              <span class="tile-name">Neutron Aegis <em>Rare</em></span>
-            </button>
-            <button type="button" class="card-tile" data-lightbox-item data-full="assets/cards/full/regent-sword_sage.webp" data-name="Sword Sage" data-meta="Regent · Rare">
-              <span class="card-face" data-tilt><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-src="assets/cards/thumb/regent-sword_sage.webp" alt="Sword Sage — Regent Rare full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
-              <span class="tile-name">Sword Sage <em>Rare</em></span>
-            </button>
-            <button type="button" class="card-tile" data-lightbox-item data-full="assets/cards/full/regent-furnace.webp" data-name="Furnace" data-meta="Regent · Uncommon">
-              <span class="card-face" data-tilt><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-src="assets/cards/thumb/regent-furnace.webp" alt="Furnace — Regent Uncommon full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
-              <span class="tile-name">Furnace <em>Uncommon</em></span>
-            </button>
+            <a class="card-tile" href="assets/cards/full/regent-the_sealed_throne.webp" data-lightbox-item data-name="The Sealed Throne" data-pool-label="Regent" data-rarity="Ancient">
+              <span class="card-face"><img src="assets/cards/thumb/regent-the_sealed_throne.webp" alt="The Sealed Throne, Regent Ancient full-art card" width="256" height="360" loading="lazy" decoding="async"></span>
+              <span class="tile-name">The Sealed Throne <span class="tile-rarity">Ancient</span></span>
+            </a>
+            <a class="card-tile" href="assets/cards/full/regent-meteor_shower.webp" data-lightbox-item data-name="Meteor Shower" data-pool-label="Regent" data-rarity="Ancient">
+              <span class="card-face"><img src="assets/cards/thumb/regent-meteor_shower.webp" alt="Meteor Shower, Regent Ancient full-art card" width="256" height="360" loading="lazy" decoding="async"></span>
+              <span class="tile-name">Meteor Shower <span class="tile-rarity">Ancient</span></span>
+            </a>
+            <a class="card-tile" href="assets/cards/full/regent-void_form.webp" data-lightbox-item data-name="Void Form" data-pool-label="Regent" data-rarity="Rare">
+              <span class="card-face"><img src="assets/cards/thumb/regent-void_form.webp" alt="Void Form, Regent Rare full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
+              <span class="tile-name">Void Form <span class="tile-rarity">Rare</span></span>
+            </a>
+            <a class="card-tile" href="assets/cards/full/regent-neutron_aegis.webp" data-lightbox-item data-name="Neutron Aegis" data-pool-label="Regent" data-rarity="Rare">
+              <span class="card-face"><img src="assets/cards/thumb/regent-neutron_aegis.webp" alt="Neutron Aegis, Regent Rare full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
+              <span class="tile-name">Neutron Aegis <span class="tile-rarity">Rare</span></span>
+            </a>
+            <a class="card-tile" href="assets/cards/full/regent-sword_sage.webp" data-lightbox-item data-name="Sword Sage" data-pool-label="Regent" data-rarity="Rare">
+              <span class="card-face"><img src="assets/cards/thumb/regent-sword_sage.webp" alt="Sword Sage, Regent Rare full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
+              <span class="tile-name">Sword Sage <span class="tile-rarity">Rare</span></span>
+            </a>
+            <a class="card-tile" href="assets/cards/full/regent-furnace.webp" data-lightbox-item data-name="Furnace" data-pool-label="Regent" data-rarity="Uncommon">
+              <span class="card-face"><img src="assets/cards/thumb/regent-furnace.webp" alt="Furnace, Regent Uncommon full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
+              <span class="tile-name">Furnace <span class="tile-rarity">Uncommon</span></span>
+            </a>
+          </div>
+        </div>
+
+        <!-- The Fool (public beta, integrated into main gallery) -->
+        <div id="panel-fool" class="tabpanel" role="tabpanel" aria-labelledby="tab-fool" hidden>
+          <h3 class="nojs-heading">The Fool (public beta)</h3>
+          <p class="pool-note">Sample from the Fool's full 92-card public beta deck, including Twin Shot and Optimism.</p>
+          <div class="card-grid card-grid-4" data-lightbox-group>
+            <a class="card-tile" href="assets/cards/full/fool-divine_shot.webp" data-lightbox-item data-name="Divine Shot" data-pool-label="The Fool" data-rarity="Ancient">
+              <span class="card-face"><img src="assets/cards/thumb/fool-divine_shot.webp" alt="Divine Shot, The Fool Ancient full-art card" width="256" height="360" loading="lazy" decoding="async"></span>
+              <span class="tile-name">Divine Shot <span class="tile-rarity">Ancient</span></span>
+            </a>
+            <a class="card-tile" href="assets/cards/full/fool-lost_lute.webp" data-lightbox-item data-name="Lost Lute" data-pool-label="The Fool" data-rarity="Ancient">
+              <span class="card-face"><img src="assets/cards/thumb/fool-lost_lute.webp" alt="Lost Lute, The Fool Ancient full-art card" width="256" height="360" loading="lazy" decoding="async"></span>
+              <span class="tile-name">Lost Lute <span class="tile-rarity">Ancient</span></span>
+            </a>
+            <a class="card-tile" href="assets/cards/full/fool-mythic_form.webp" data-lightbox-item data-name="Mythic Form" data-pool-label="The Fool" data-rarity="Rare">
+              <span class="card-face"><img src="assets/cards/thumb/fool-mythic_form.webp" alt="Mythic Form, The Fool Rare full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
+              <span class="tile-name">Mythic Form <span class="tile-rarity">Rare</span></span>
+            </a>
+            <a class="card-tile" href="assets/cards/full/fool-show_off.webp" data-lightbox-item data-name="Show Off" data-pool-label="The Fool" data-rarity="Rare">
+              <span class="card-face"><img src="assets/cards/thumb/fool-show_off.webp" alt="Show Off, The Fool Rare full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
+              <span class="tile-name">Show Off <span class="tile-rarity">Rare</span></span>
+            </a>
+            <a class="card-tile" href="assets/cards/full/fool-lullaby.webp" data-lightbox-item data-name="Lullaby" data-pool-label="The Fool" data-rarity="Rare">
+              <span class="card-face"><img src="assets/cards/thumb/fool-lullaby.webp" alt="Lullaby, The Fool Rare full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
+              <span class="tile-name">Lullaby <span class="tile-rarity">Rare</span></span>
+            </a>
+            <a class="card-tile" href="assets/cards/full/fool-ecstasy.webp" data-lightbox-item data-name="Ecstasy" data-pool-label="The Fool" data-rarity="Rare">
+              <span class="card-face"><img src="assets/cards/thumb/fool-ecstasy.webp" alt="Ecstasy, The Fool Rare full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
+              <span class="tile-name">Ecstasy <span class="tile-rarity">Rare</span></span>
+            </a>
+            <a class="card-tile" href="assets/cards/full/fool-sky_shot.webp" data-lightbox-item data-name="Sky Shot" data-pool-label="The Fool" data-rarity="Rare">
+              <span class="card-face"><img src="assets/cards/thumb/fool-sky_shot.webp" alt="Sky Shot, The Fool Rare full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
+              <span class="tile-name">Sky Shot <span class="tile-rarity">Rare</span></span>
+            </a>
+            <a class="card-tile" href="assets/cards/full/fool-cho_barbs.webp" data-lightbox-item data-name="Cho Barbs" data-pool-label="The Fool" data-rarity="Common">
+              <span class="card-face"><img src="assets/cards/thumb/fool-cho_barbs.webp" alt="Cho Barbs, The Fool Common full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
+              <span class="tile-name">Cho Barbs <span class="tile-rarity">Common</span></span>
+            </a>
           </div>
         </div>
 
         <!-- Colorless -->
         <div id="panel-colorless" class="tabpanel" role="tabpanel" aria-labelledby="tab-colorless" hidden>
+          <h3 class="nojs-heading">Colorless</h3>
           <div class="card-grid" data-lightbox-group>
-            <button type="button" class="card-tile" data-lightbox-item data-full="assets/cards/full/colorless-entropy.webp" data-name="Entropy" data-meta="Colorless · Rare">
-              <span class="card-face" data-tilt><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-src="assets/cards/thumb/colorless-entropy.webp" alt="Entropy — Colorless Rare full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
-              <span class="tile-name">Entropy <em>Rare</em></span>
-            </button>
-            <button type="button" class="card-tile" data-lightbox-item data-full="assets/cards/full/colorless-hand_of_greed.webp" data-name="Hand of Greed" data-meta="Colorless · Rare">
-              <span class="card-face" data-tilt><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-src="assets/cards/thumb/colorless-hand_of_greed.webp" alt="Hand of Greed — Colorless Rare full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
-              <span class="tile-name">Hand of Greed <em>Rare</em></span>
-            </button>
-            <button type="button" class="card-tile" data-lightbox-item data-full="assets/cards/full/colorless-master_of_strategy.webp" data-name="Master of Strategy" data-meta="Colorless · Rare">
-              <span class="card-face" data-tilt><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-src="assets/cards/thumb/colorless-master_of_strategy.webp" alt="Master of Strategy — Colorless Rare full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
-              <span class="tile-name">Master of Strategy <em>Rare</em></span>
-            </button>
-            <button type="button" class="card-tile" data-lightbox-item data-full="assets/cards/full/colorless-mayhem.webp" data-name="Mayhem" data-meta="Colorless · Rare">
-              <span class="card-face" data-tilt><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-src="assets/cards/thumb/colorless-mayhem.webp" alt="Mayhem — Colorless Rare full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
-              <span class="tile-name">Mayhem <em>Rare</em></span>
-            </button>
-            <button type="button" class="card-tile" data-lightbox-item data-full="assets/cards/full/colorless-eternal_armor.webp" data-name="Eternal Armor" data-meta="Colorless · Rare">
-              <span class="card-face" data-tilt><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-src="assets/cards/thumb/colorless-eternal_armor.webp" alt="Eternal Armor — Colorless Rare full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
-              <span class="tile-name">Eternal Armor <em>Rare</em></span>
-            </button>
-            <button type="button" class="card-tile" data-lightbox-item data-full="assets/cards/full/colorless-dramatic_entrance.webp" data-name="Dramatic Entrance" data-meta="Colorless · Uncommon">
-              <span class="card-face" data-tilt><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-src="assets/cards/thumb/colorless-dramatic_entrance.webp" alt="Dramatic Entrance — Colorless Uncommon full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
-              <span class="tile-name">Dramatic Entrance <em>Uncommon</em></span>
-            </button>
+            <a class="card-tile" href="assets/cards/full/colorless-entropy.webp" data-lightbox-item data-name="Entropy" data-pool-label="Colorless" data-rarity="Rare">
+              <span class="card-face"><img src="assets/cards/thumb/colorless-entropy.webp" alt="Entropy, Colorless Rare full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
+              <span class="tile-name">Entropy <span class="tile-rarity">Rare</span></span>
+            </a>
+            <a class="card-tile" href="assets/cards/full/colorless-hand_of_greed.webp" data-lightbox-item data-name="Hand of Greed" data-pool-label="Colorless" data-rarity="Rare">
+              <span class="card-face"><img src="assets/cards/thumb/colorless-hand_of_greed.webp" alt="Hand of Greed, Colorless Rare full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
+              <span class="tile-name">Hand of Greed <span class="tile-rarity">Rare</span></span>
+            </a>
+            <a class="card-tile" href="assets/cards/full/colorless-master_of_strategy.webp" data-lightbox-item data-name="Master of Strategy" data-pool-label="Colorless" data-rarity="Rare">
+              <span class="card-face"><img src="assets/cards/thumb/colorless-master_of_strategy.webp" alt="Master of Strategy, Colorless Rare full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
+              <span class="tile-name">Master of Strategy <span class="tile-rarity">Rare</span></span>
+            </a>
+            <a class="card-tile" href="assets/cards/full/colorless-mayhem.webp" data-lightbox-item data-name="Mayhem" data-pool-label="Colorless" data-rarity="Rare">
+              <span class="card-face"><img src="assets/cards/thumb/colorless-mayhem.webp" alt="Mayhem, Colorless Rare full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
+              <span class="tile-name">Mayhem <span class="tile-rarity">Rare</span></span>
+            </a>
+            <a class="card-tile" href="assets/cards/full/colorless-eternal_armor.webp" data-lightbox-item data-name="Eternal Armor" data-pool-label="Colorless" data-rarity="Rare">
+              <span class="card-face"><img src="assets/cards/thumb/colorless-eternal_armor.webp" alt="Eternal Armor, Colorless Rare full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
+              <span class="tile-name">Eternal Armor <span class="tile-rarity">Rare</span></span>
+            </a>
+            <a class="card-tile" href="assets/cards/full/colorless-dramatic_entrance.webp" data-lightbox-item data-name="Dramatic Entrance" data-pool-label="Colorless" data-rarity="Uncommon">
+              <span class="card-face"><img src="assets/cards/thumb/colorless-dramatic_entrance.webp" alt="Dramatic Entrance, Colorless Uncommon full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
+              <span class="tile-name">Dramatic Entrance <span class="tile-rarity">Uncommon</span></span>
+            </a>
           </div>
         </div>
 
         <!-- Event -->
         <div id="panel-event" class="tabpanel" role="tabpanel" aria-labelledby="tab-event" hidden>
-          <div class="card-grid" data-lightbox-group>
-            <button type="button" class="card-tile" data-lightbox-item data-full="assets/cards/full/event-apotheosis.webp" data-name="Apotheosis" data-meta="Event · Ancient">
-              <span class="card-face" data-tilt><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-src="assets/cards/thumb/event-apotheosis.webp" alt="Apotheosis — Event Ancient full-art card" width="256" height="360" loading="lazy" decoding="async"></span>
-              <span class="tile-name">Apotheosis <em>Ancient</em></span>
-            </button>
-            <button type="button" class="card-tile" data-lightbox-item data-full="assets/cards/full/event-apparition.webp" data-name="Apparition" data-meta="Event · Ancient">
-              <span class="card-face" data-tilt><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-src="assets/cards/thumb/event-apparition.webp" alt="Apparition — Event Ancient full-art card" width="256" height="360" loading="lazy" decoding="async"></span>
-              <span class="tile-name">Apparition <em>Ancient</em></span>
-            </button>
-            <button type="button" class="card-tile" data-lightbox-item data-full="assets/cards/full/event-enlightenment.webp" data-name="Enlightenment" data-meta="Event">
-              <span class="card-face" data-tilt><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-src="assets/cards/thumb/event-enlightenment.webp" alt="Enlightenment — Event full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
-              <span class="tile-name">Enlightenment <em>Event</em></span>
-            </button>
-            <button type="button" class="card-tile" data-lightbox-item data-full="assets/cards/full/event-metamorphosis.webp" data-name="Metamorphosis" data-meta="Event">
-              <span class="card-face" data-tilt><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-src="assets/cards/thumb/event-metamorphosis.webp" alt="Metamorphosis — Event full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
-              <span class="tile-name">Metamorphosis <em>Event</em></span>
-            </button>
+          <h3 class="nojs-heading">Event</h3>
+          <div class="card-grid card-grid-4" data-lightbox-group>
+            <a class="card-tile" href="assets/cards/full/event-apotheosis.webp" data-lightbox-item data-name="Apotheosis" data-pool-label="Event" data-rarity="Ancient">
+              <span class="card-face"><img src="assets/cards/thumb/event-apotheosis.webp" alt="Apotheosis, Event Ancient full-art card" width="256" height="360" loading="lazy" decoding="async"></span>
+              <span class="tile-name">Apotheosis <span class="tile-rarity">Ancient</span></span>
+            </a>
+            <a class="card-tile" href="assets/cards/full/event-apparition.webp" data-lightbox-item data-name="Apparition" data-pool-label="Event" data-rarity="Ancient">
+              <span class="card-face"><img src="assets/cards/thumb/event-apparition.webp" alt="Apparition, Event Ancient full-art card" width="256" height="360" loading="lazy" decoding="async"></span>
+              <span class="tile-name">Apparition <span class="tile-rarity">Ancient</span></span>
+            </a>
+            <a class="card-tile" href="assets/cards/full/event-enlightenment.webp" data-lightbox-item data-name="Enlightenment" data-pool-label="Event" data-rarity="Event">
+              <span class="card-face"><img src="assets/cards/thumb/event-enlightenment.webp" alt="Enlightenment, Event full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
+              <span class="tile-name">Enlightenment <span class="tile-rarity">Event</span></span>
+            </a>
+            <a class="card-tile" href="assets/cards/full/event-metamorphosis.webp" data-lightbox-item data-name="Metamorphosis" data-pool-label="Event" data-rarity="Event">
+              <span class="card-face"><img src="assets/cards/thumb/event-metamorphosis.webp" alt="Metamorphosis, Event full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
+              <span class="tile-name">Metamorphosis <span class="tile-rarity">Event</span></span>
+            </a>
           </div>
         </div>
 
         <!-- Curse -->
         <div id="panel-curse" class="tabpanel" role="tabpanel" aria-labelledby="tab-curse" hidden>
-          <div class="card-grid" data-lightbox-group>
-            <button type="button" class="card-tile" data-lightbox-item data-full="assets/cards/full/curse-ascenders_bane.webp" data-name="Ascender's Bane" data-meta="Curse">
-              <span class="card-face" data-tilt><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-src="assets/cards/thumb/curse-ascenders_bane.webp" alt="Ascender's Bane — Curse full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
-              <span class="tile-name">Ascender's Bane <em>Curse</em></span>
-            </button>
-            <button type="button" class="card-tile" data-lightbox-item data-full="assets/cards/full/curse-curse_of_the_bell.webp" data-name="Curse of the Bell" data-meta="Curse">
-              <span class="card-face" data-tilt><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-src="assets/cards/thumb/curse-curse_of_the_bell.webp" alt="Curse of the Bell — Curse full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
-              <span class="tile-name">Curse of the Bell <em>Curse</em></span>
-            </button>
-            <button type="button" class="card-tile" data-lightbox-item data-full="assets/cards/full/curse-enthralled.webp" data-name="Enthralled" data-meta="Curse">
-              <span class="card-face" data-tilt><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-src="assets/cards/thumb/curse-enthralled.webp" alt="Enthralled — Curse full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
-              <span class="tile-name">Enthralled <em>Curse</em></span>
-            </button>
-            <button type="button" class="card-tile" data-lightbox-item data-full="assets/cards/full/curse-poor_sleep.webp" data-name="Poor Sleep" data-meta="Curse">
-              <span class="card-face" data-tilt><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-src="assets/cards/thumb/curse-poor_sleep.webp" alt="Poor Sleep — Curse full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
-              <span class="tile-name">Poor Sleep <em>Curse</em></span>
-            </button>
+          <h3 class="nojs-heading">Curse</h3>
+          <div class="card-grid card-grid-4" data-lightbox-group>
+            <a class="card-tile" href="assets/cards/full/curse-ascenders_bane.webp" data-lightbox-item data-name="Ascender's Bane" data-pool-label="Curse" data-rarity="Curse">
+              <span class="card-face"><img src="assets/cards/thumb/curse-ascenders_bane.webp" alt="Ascender's Bane, Curse full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
+              <span class="tile-name">Ascender's Bane <span class="tile-rarity">Curse</span></span>
+            </a>
+            <a class="card-tile" href="assets/cards/full/curse-curse_of_the_bell.webp" data-lightbox-item data-name="Curse of the Bell" data-pool-label="Curse" data-rarity="Curse">
+              <span class="card-face"><img src="assets/cards/thumb/curse-curse_of_the_bell.webp" alt="Curse of the Bell, Curse full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
+              <span class="tile-name">Curse of the Bell <span class="tile-rarity">Curse</span></span>
+            </a>
+            <a class="card-tile" href="assets/cards/full/curse-enthralled.webp" data-lightbox-item data-name="Enthralled" data-pool-label="Curse" data-rarity="Curse">
+              <span class="card-face"><img src="assets/cards/thumb/curse-enthralled.webp" alt="Enthralled, Curse full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
+              <span class="tile-name">Enthralled <span class="tile-rarity">Curse</span></span>
+            </a>
+            <a class="card-tile" href="assets/cards/full/curse-poor_sleep.webp" data-lightbox-item data-name="Poor Sleep" data-pool-label="Curse" data-rarity="Curse">
+              <span class="card-face"><img src="assets/cards/thumb/curse-poor_sleep.webp" alt="Poor Sleep, Curse full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
+              <span class="tile-name">Poor Sleep <span class="tile-rarity">Curse</span></span>
+            </a>
           </div>
         </div>
 
         <!-- Token -->
         <div id="panel-token" class="tabpanel" role="tabpanel" aria-labelledby="tab-token" hidden>
-          <div class="card-grid" data-lightbox-group>
-            <button type="button" class="card-tile" data-lightbox-item data-full="assets/cards/full/token-sovereign_blade.webp" data-name="Sovereign Blade" data-meta="Token">
-              <span class="card-face" data-tilt><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-src="assets/cards/thumb/token-sovereign_blade.webp" alt="Sovereign Blade — Token full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
-              <span class="tile-name">Sovereign Blade <em>Token</em></span>
-            </button>
-            <button type="button" class="card-tile" data-lightbox-item data-full="assets/cards/full/token-soul.webp" data-name="Soul" data-meta="Token">
-              <span class="card-face" data-tilt><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-src="assets/cards/thumb/token-soul.webp" alt="Soul — Token full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
-              <span class="tile-name">Soul <em>Token</em></span>
-            </button>
-            <button type="button" class="card-tile" data-lightbox-item data-full="assets/cards/full/token-shiv.webp" data-name="Shiv" data-meta="Token">
-              <span class="card-face" data-tilt><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-src="assets/cards/thumb/token-shiv.webp" alt="Shiv — Token full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
-              <span class="tile-name">Shiv <em>Token</em></span>
-            </button>
-            <button type="button" class="card-tile" data-lightbox-item data-full="assets/cards/full/token-luminesce.webp" data-name="Luminesce" data-meta="Token">
-              <span class="card-face" data-tilt><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-src="assets/cards/thumb/token-luminesce.webp" alt="Luminesce — Token full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
-              <span class="tile-name">Luminesce <em>Token</em></span>
-            </button>
+          <h3 class="nojs-heading">Token</h3>
+          <div class="card-grid card-grid-4" data-lightbox-group>
+            <a class="card-tile" href="assets/cards/full/token-sovereign_blade.webp" data-lightbox-item data-name="Sovereign Blade" data-pool-label="Token" data-rarity="Token">
+              <span class="card-face"><img src="assets/cards/thumb/token-sovereign_blade.webp" alt="Sovereign Blade, Token full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
+              <span class="tile-name">Sovereign Blade <span class="tile-rarity">Token</span></span>
+            </a>
+            <a class="card-tile" href="assets/cards/full/token-soul.webp" data-lightbox-item data-name="Soul" data-pool-label="Token" data-rarity="Token">
+              <span class="card-face"><img src="assets/cards/thumb/token-soul.webp" alt="Soul, Token full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
+              <span class="tile-name">Soul <span class="tile-rarity">Token</span></span>
+            </a>
+            <a class="card-tile" href="assets/cards/full/token-shiv.webp" data-lightbox-item data-name="Shiv" data-pool-label="Token" data-rarity="Token">
+              <span class="card-face"><img src="assets/cards/thumb/token-shiv.webp" alt="Shiv, Token full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
+              <span class="tile-name">Shiv <span class="tile-rarity">Token</span></span>
+            </a>
+            <a class="card-tile" href="assets/cards/full/token-luminesce.webp" data-lightbox-item data-name="Luminesce" data-pool-label="Token" data-rarity="Token">
+              <span class="card-face"><img src="assets/cards/thumb/token-luminesce.webp" alt="Luminesce, Token full-art card" width="240" height="360" loading="lazy" decoding="async"></span>
+              <span class="tile-name">Luminesce <span class="tile-rarity">Token</span></span>
+            </a>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Live pack switches -->
-    <section id="pack-switches" class="wrap section">
-      <div class="panel panel-split pack-panel" style="--c: var(--teal)">
+    <!-- In the game: single gameplay video, 1.2.0 per-card toggle, Clean Art, screenshots -->
+    <section id="in-game" class="section">
+      <div class="wrap">
         <div class="section-head">
-          <p class="sticker sticker-ink">BaseLib settings</p>
-          <h2>Switch packs live.</h2>
-          <p class="section-lead">Every character and card type is its own pack. Open the mod's settings from the BaseLib menu and switch any pack off under <strong>Card packs</strong>. The change shows at once, even on cards already on screen, which get the game's original portrait layout back.</p>
-        </div>
-        <figure class="shot-card" data-lightbox-group data-reveal style="--r: 1.2deg">
-          <button type="button" class="shot-trigger" data-lightbox-item data-wide="true" data-full="assets/ingame-settings-packs.webp" data-name="Card packs settings" data-meta="BaseLib menu · v1.0.0">
-            <img src="assets/ingame-settings-packs.webp" alt="In-game Full Art Spire settings inside BaseLib: the version line reading 719 cards from 12 packs, the Enable full art switch and the Card packs switches for Colorless, Curse, Defect, Event, Fool, Ironclad and Necrobinder" width="1440" height="810" loading="lazy" decoding="async">
-            <span class="shot-zoom" aria-hidden="true">Zoom</span>
-          </button>
-          <figcaption class="shot-meta"><span class="ba-title">Card packs settings</span><span class="ba-sub">BaseLib menu · toggle each pool on its own</span></figcaption>
-        </figure>
-        <ul class="switch-list switch-grid">
-          <li><span class="switch is-on" aria-hidden="true"></span><span>Toggle any of the 12 bundled packs, or packs from other mods, individually. Enable full art switches all packs off or restores your choices.</span></li>
-          <li><span class="switch is-on" aria-hidden="true"></span><span>Adjust or turn off parallax depth, enable Reduced Motion, or switch to flat full art without layers.</span></li>
-          <li><span class="switch" aria-hidden="true"></span><span>Turn rarity finishes off, fade their strength, or swap finish styles.</span></li>
-          <li><span class="key" aria-hidden="true">V</span><span>Tick <strong>Clean Art</strong> under an inspected card, or hold <kbd>V</kbd>, to see the illustration without its frame and text.</span></li>
-          <li><span class="switch is-on" aria-hidden="true"></span><span>Give upgraded cards extra shine in Rarity Showcase, choose the classic title banner, or raise your hand by up to 100 px.</span></li>
-          <li><span class="key" aria-hidden="true">F8</span><span>Press <kbd>F8</kbd> while hovering a card to write a local report for bug reports.</span></li>
-        </ul>
-        <figure class="live-compare" data-reveal style="--r: -0.4deg">
-          <div class="ba-viewport ba-wide" data-ba>
-            <img class="ba-img" src="assets/ingame-pack-off.webp" alt="In-game Necrobinder combat with the Necrobinder pack switched off, showing the game's original framed portrait on Reaper Form and the rest of the hand" width="1600" height="900" loading="lazy" decoding="async">
-            <img class="ba-img ba-after" src="assets/ingame-pack-on.webp" alt="Same combat turn with the Necrobinder pack switched on, showing full-art Reaper Form with Rare glow and full-art cards across the hand" width="1600" height="900" loading="lazy" decoding="async">
-            <span class="ba-tag ba-tag-after" aria-hidden="true">Pack on</span>
-            <span class="ba-tag ba-tag-before" aria-hidden="true">Pack off</span>
-            <div class="ba-divider" aria-hidden="true"><span class="ba-knob"><svg viewBox="0 0 24 24"><path d="M9 6 3 12l6 6M15 6l6 6-6 6"/></svg></span></div>
-            <input class="ba-range" type="range" min="0" max="100" value="58" aria-label="Compare in-game combat with the Necrobinder pack switched on versus switched off">
-          </div>
-          <figcaption class="ba-meta"><span class="ba-title">Live toggle in combat — drag across Reaper Form</span><span class="ba-sub">Same turn, Necrobinder pack on vs. off · captured in v0.113.1</span></figcaption>
-        </figure>
-      </div>
-    </section>
-
-    <!-- In the game -->
-    <section id="in-game" class="wrap section">
-      <div class="panel panel-ink">
-        <div class="section-head">
-          <p class="sticker sticker-yellow">Captured in v0.113.1 and v0.114.0</p>
-          <h2>In the game.</h2>
-          <p class="section-lead">Real footage and screenshots from Slay the Spire 2 — card frames, rules text, rarity glow, layered parallax and the Fool, running live with BaseLib.</p>
+          <h2>In the game</h2>
+          <p class="section-lead">Real footage and screenshots from Slay the Spire 2 (v0.113.1 and v0.114.0 public beta), running live with BaseLib.</p>
         </div>
 
-        <figure class="reel-wrap" data-reveal>
+        <!-- Single prominent video -->
+        <figure class="reel-wrap">
           <div class="reel-frame">
-            <video class="reel-video" data-ingame-video controls muted loop playsinline preload="metadata" poster="assets/ingame-reel-poster.webp" width="1280" height="720" aria-label="16-second in-game capture showing Ancient inspect parallax, Compendium browsing, Fool combat and Rare card rewards">
+            <video class="reel-video" data-ingame-video controls muted loop playsinline preload="metadata" poster="assets/ingame-reel-poster.webp" width="1280" height="720" aria-label="16-second in-game capture showing Ancient inspect parallax, Compendium browsing, Fool combat, and Rare card rewards">
               <source src="assets/ingame-reel.mp4" type="video/mp4">
             </video>
           </div>
           <figcaption class="reel-caption">
-            <span class="ba-title">Gameplay capture (silent)</span>
-            <span class="ba-sub">Forbidden Grimoire &amp; Neow's Fury inspect parallax · Compendium · Fool combat · Rare card reward</span>
+            <span>16-second silent capture showing Ancient inspect parallax, Compendium browsing, Fool combat, and Rare card rewards.</span>
+            <a href="https://www.youtube.com/watch?v=L7VRYHN1NZk" target="_blank" rel="noopener noreferrer">Watch the 30-second trailer on YouTube</a>
           </figcaption>
         </figure>
 
+        <!-- Current 1.2.0 controls: Per-card toggle + Clean Art -->
+        <div class="feature-stack">
+          <article class="feature-block">
+            <div class="feature-copy">
+              <h3>Switch individual cards or whole packs live</h3>
+              <p>Version 1.2.0 adds an <strong>Individual cards</strong> list under <strong>Card packs</strong> in BaseLib settings, extending the live pack toggles down to single cards by their in-game names. Switch off any card to restore the game's original portrait or let another mod's card art take over. Changes apply immediately on screen, and <strong>Restore defaults</strong> turns everything back on.</p>
+              <p class="feature-sub">BaseLib settings also cover depth parallax, Reduced Motion, finish strength, hand raise, and English or Simplified Chinese (简体中文) labels. See the <a href="https://github.com/tzii/full-art-spire/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">release history</a> for earlier updates.</p>
+            </div>
+            <figure class="feature-media">
+              <div class="ba-viewport ba-wide" data-ba>
+                <img class="ba-img" src="assets/ingame-pack-off.webp" alt="In-game Necrobinder combat with the Necrobinder pack switched off, showing the game's original framed portraits" width="1600" height="900" loading="lazy" decoding="async">
+                <img class="ba-img ba-after" src="assets/ingame-pack-on.webp" alt="Same combat turn with the Necrobinder pack switched on, showing full-art Reaper Form with Rare glow and full-art cards in hand" width="1600" height="900" loading="lazy" decoding="async">
+                <span class="ba-tag ba-tag-after" aria-hidden="true">Pack on</span>
+                <span class="ba-tag ba-tag-before" aria-hidden="true">Pack off</span>
+                <div class="ba-divider" aria-hidden="true"><span class="ba-knob"><svg viewBox="0 0 24 24"><path d="M9 6 3 12l6 6M15 6l6 6-6 6"/></svg></span></div>
+                <input class="ba-range" type="range" min="0" max="100" value="58" aria-valuetext="58% full art" aria-label="Compare in-game combat with the Necrobinder pack switched on versus switched off">
+              </div>
+              <figcaption class="card-meta"><span class="meta-title">Whole Necrobinder pack switched off and on</span><span class="meta-sub">Same combat turn, captured in v0.113.1</span></figcaption>
+            </figure>
+          </article>
+
+          <article class="feature-block">
+            <div class="feature-copy">
+              <h3>Clean Art inspection</h3>
+              <p>Tick <strong>Clean Art</strong> under an inspected card, or hold <kbd>V</kbd>, to hide the card frame and rules text and look at the full illustration unobstructed. Releasing <kbd>V</kbd> brings the frame back.</p>
+              <div class="clean-art-controls">
+                <button type="button" class="btn btn-secondary" data-clean-art-toggle aria-pressed="false">Clean art</button>
+                <span class="clean-art-hint">Or hold <kbd>V</kbd> while this button is focused</span>
+              </div>
+            </div>
+            <figure class="feature-media">
+              <div class="clean-art-stage" data-clean-art-stage>
+                <img class="clean-art-framed" src="assets/ingame-ancient.webp" alt="In-game inspect view of Forbidden Grimoire showing the full card frame, rules text, and Eternal tooltip" width="1600" height="900" loading="lazy" decoding="async">
+                <div class="clean-art-overlay">
+                  <img class="clean-art-pure" src="assets/cards/full/necrobinder-forbidden_grimoire.webp" alt="Forbidden Grimoire unobstructed full-art illustration without frame or rules text" width="768" height="1080" loading="lazy" decoding="async">
+                </div>
+              </div>
+              <figcaption class="card-meta"><span class="meta-title">Forbidden Grimoire</span><span class="meta-sub">In-game inspect capture paired with its unobstructed illustration</span></figcaption>
+            </figure>
+          </article>
+        </div>
+
+        <!-- Curated in-game screenshots (5 distinct captures in balanced 2+3 grid) -->
         <div class="shot-grid" data-lightbox-group>
-          <figure class="shot-card shot-card-dark" data-reveal style="--r: -1deg">
-            <button type="button" class="shot-trigger" data-lightbox-item data-wide="true" data-full="assets/ingame-library.webp" data-name="Card library — Regent" data-meta="In-game Compendium · 15 full-art cards with frames &amp; text">
-              <img src="assets/ingame-library.webp" alt="In-game Compendium grid filtered to Regent showing 15 full-art cards including Orbit, Spectrum Shift, Comet, Heavenly Drill, Make It So, Beat into Shape, Crash Landing, Dying Star, Heirloom Hammer and Seven Stars" width="1600" height="900" loading="lazy" decoding="async">
-              <span class="shot-zoom" aria-hidden="true">Zoom</span>
-            </button>
-            <figcaption class="shot-meta"><span class="ba-title">Card library grid</span><span class="ba-sub">Regent · Compendium</span></figcaption>
+          <figure class="shot-card shot-featured">
+            <a class="shot-trigger" href="assets/ingame-library.webp" data-lightbox-item data-wide="true" data-name="Card library" data-pool-label="Regent" data-rarity="Compendium">
+              <img src="assets/ingame-library.webp" alt="In-game Compendium grid filtered to Regent showing 15 full-art cards with frames and rules text" width="1600" height="900" loading="lazy" decoding="async">
+            </a>
+            <figcaption class="card-meta"><span class="meta-title">Card library</span><span class="meta-sub">Regent Compendium</span></figcaption>
           </figure>
 
-          <figure class="shot-card shot-card-dark" data-reveal style="--r: 1deg">
-            <button type="button" class="shot-trigger" data-lightbox-item data-wide="true" data-full="assets/ingame-ancient.webp" data-name="Forbidden Grimoire" data-meta="In-game inspect view · Ancient prismatic finish">
-              <img src="assets/ingame-ancient.webp" alt="In-game large inspect view of Forbidden Grimoire showing full-art book and runes with the Ancient prismatic finish and Eternal keyword tooltip" width="1600" height="900" loading="lazy" decoding="async">
-              <span class="shot-zoom" aria-hidden="true">Zoom</span>
-            </button>
-            <figcaption class="shot-meta"><span class="ba-title">Ancient inspect view</span><span class="ba-sub">Forbidden Grimoire · Prismatic</span></figcaption>
+          <figure class="shot-card shot-featured">
+            <a class="shot-trigger" href="assets/ingame-fool-combat.webp" data-lightbox-item data-wide="true" data-name="The Fool in combat" data-pool-label="Public beta" data-rarity="Live hand">
+              <img src="assets/ingame-fool-combat.webp" alt="In-game combat playing as the Fool with a hand of full-art cards including Ancient Neow's Fury" width="1600" height="900" loading="lazy" decoding="async">
+            </a>
+            <figcaption class="card-meta"><span class="meta-title">The Fool in combat</span><span class="meta-sub">Public beta hand</span></figcaption>
           </figure>
 
-          <figure class="shot-card shot-card-dark" data-reveal style="--r: -0.6deg">
-            <button type="button" class="shot-trigger" data-lightbox-item data-wide="true" data-full="assets/ingame-reward.webp" data-name="Card reward — Rare Honing" data-meta="In-game Choose a Card · The Fool · gold foil Rare glow">
-              <img src="assets/ingame-reward.webp" alt="In-game Choose a Card reward screen for the Fool showing Rain Shot, glowing Rare Honing with gold aura, and Wah Sweep" width="1600" height="900" loading="lazy" decoding="async">
-              <span class="shot-zoom" aria-hidden="true">Zoom</span>
-            </button>
-            <figcaption class="shot-meta"><span class="ba-title">Card reward screen</span><span class="ba-sub">The Fool · Rare Honing</span></figcaption>
+          <figure class="shot-card">
+            <a class="shot-trigger" href="assets/ingame-reward.webp" data-lightbox-item data-wide="true" data-name="Card reward" data-pool-label="The Fool" data-rarity="Rare Honing">
+              <img src="assets/ingame-reward.webp" alt="In-game Choose a Card reward screen for the Fool showing Rain Shot, Rare Honing with gold aura, and Wah Sweep" width="1600" height="900" loading="lazy" decoding="async">
+            </a>
+            <figcaption class="card-meta"><span class="meta-title">Card reward screen</span><span class="meta-sub">The Fool, Rare Honing</span></figcaption>
           </figure>
 
-          <figure class="shot-card shot-card-dark" data-reveal style="--r: 0.8deg">
-            <button type="button" class="shot-trigger" data-lightbox-item data-wide="true" data-full="assets/ingame-fool-combat.webp" data-name="The Fool in combat" data-meta="In-game public beta · hand with Ancient Neow's Fury">
-              <img src="assets/ingame-fool-combat.webp" alt="In-game combat playing as the Fool with a hand of full-art cards including Strike, Defend, Ancient Neow's Fury and Foolish Shot" width="1600" height="900" loading="lazy" decoding="async">
-              <span class="shot-zoom" aria-hidden="true">Zoom</span>
-            </button>
-            <figcaption class="shot-meta"><span class="ba-title">The Fool in combat</span><span class="ba-sub">Public beta · Live hand</span></figcaption>
+          <figure class="shot-card">
+            <a class="shot-trigger" href="assets/ingame-shop.webp" data-lightbox-item data-wide="true" data-name="Merchant shop" data-pool-label="Necrobinder" data-rarity="Shop rug">
+              <img src="assets/ingame-shop.webp" alt="In-game Merchant shop showing seven full-art cards on the shop rug alongside relics and potions" width="1600" height="900" loading="lazy" decoding="async">
+            </a>
+            <figcaption class="card-meta"><span class="meta-title">Merchant shop</span><span class="meta-sub">Seven cards on the rug</span></figcaption>
           </figure>
 
-          <figure class="shot-card shot-card-dark" data-reveal style="--r: -1.1deg">
-            <button type="button" class="shot-trigger" data-lightbox-item data-wide="true" data-full="assets/ingame-shop.webp" data-name="Merchant shop" data-meta="In-game shop rug · Necrobinder run">
-              <img src="assets/ingame-shop.webp" alt="In-game Merchant shop showing seven full-art cards on the shop rug alongside relics, potions and card removal" width="1600" height="900" loading="lazy" decoding="async">
-              <span class="shot-zoom" aria-hidden="true">Zoom</span>
-            </button>
-            <figcaption class="shot-meta"><span class="ba-title">Merchant shop</span><span class="ba-sub">Seven cards on the rug</span></figcaption>
-          </figure>
-
-          <figure class="shot-card shot-card-dark" data-reveal style="--r: 0.6deg">
-            <button type="button" class="shot-trigger" data-lightbox-item data-wide="true" data-full="assets/ingame-settings-finishes.webp" data-name="Finish settings" data-meta="BaseLib menu · finish style, upgraded card shine and strength">
-              <img src="assets/ingame-settings-finishes.webp" alt="In-game Full Art Spire settings showing the Finishes group: Card finishes, Finish style set to Rarity showcase, Upgraded card shine, Finishes on depth cards and Overall strength" width="1440" height="810" loading="lazy" decoding="async">
-              <span class="shot-zoom" aria-hidden="true">Zoom</span>
-            </button>
-            <figcaption class="shot-meta"><span class="ba-title">Finishes</span><span class="ba-sub">BaseLib menu · grouped options with hover help</span></figcaption>
+          <figure class="shot-card">
+            <a class="shot-trigger" href="assets/ingame-settings-finishes.webp" data-lightbox-item data-wide="true" data-name="Finish settings" data-pool-label="BaseLib menu" data-rarity="Options">
+              <img src="assets/ingame-settings-finishes.webp" alt="In-game Full Art Spire settings inside BaseLib showing finish style, upgraded card shine, depth options, and strength sliders" width="1440" height="810" loading="lazy" decoding="async">
+            </a>
+            <figcaption class="card-meta"><span class="meta-title">Finish settings</span><span class="meta-sub">BaseLib menu</span></figcaption>
           </figure>
         </div>
       </div>
     </section>
 
-    <!-- Optional trailer (hidden until youtubeVideoId is set in script.js) -->
-    <section id="trailer" class="wrap section" hidden>
-      <div class="panel panel-ink">
-        <div class="section-head">
-          <p class="sticker sticker-yellow">Video</p>
-          <h2>Trailer</h2>
-          <p class="section-small">Embedded through YouTube's privacy-enhanced mode (<code>youtube-nocookie.com</code>).</p>
+    <!-- Details: Transparency, edge artifacts, and mod authors -->
+    <section id="details" class="section section-tinted">
+      <div class="wrap details-grid">
+        <div class="detail-group">
+          <h2>How the artwork is made</h2>
+          <dl class="detail-list">
+            <div>
+              <dt>Generated extensions and backgrounds</dt>
+              <dd>The full-art extensions and depth-layer backgrounds are AI-generated with image models (including OpenAI's and Google's Nano Banana 2.1 in Google Flow), starting from Mega Crit's original card art and reviewed against it.</dd>
+            </div>
+            <div>
+              <dt>Re-encoded release images</dt>
+              <dd>Released PNGs are re-encoded to save space, which removes the C2PA Content Credentials embedded by the image generator. The mod folder includes <code>png-reencode.audit</code> listing each file and its prior hash.</dd>
+            </div>
+            <div>
+              <dt>Cut-outs and edge artifacts</dt>
+              <dd>Some foreground cut-outs may show small edge artifacts. Press <kbd>F8</kbd> while hovering a card in game to save a local diagnostic report, then share it with a screenshot on <a href="https://github.com/tzii/full-art-spire/issues" target="_blank" rel="noopener noreferrer">GitHub Issues</a>.</dd>
+            </div>
+          </dl>
         </div>
-        <div id="trailer-embed" class="trailer-frame"></div>
-      </div>
-    </section>
 
-    <!-- For mod authors -->
-    <section id="mod-authors" class="wrap section">
-      <div class="panel panel-split" style="--c: var(--green)">
-        <div class="section-head">
-          <p class="sticker sticker-ink">Pack format v2</p>
-          <h2>Bring your own cards.</h2>
-          <p class="section-lead">Other mods can ship full art for their own cards without touching Full Art Spire's folder. Put a pack under <code>full_art/&lt;pack&gt;/pack.json</code> inside your mod (or, for a player's own packs, under <code>user://full_art_spire/packs/</code> in the game's user data folder) and match cards by their full .NET <code>runtime_model</code> type name.</p>
-          <ul class="tick-list">
-            <li>A JSON Schema (<code>docs/pack.schema.json</code>) gives editor completion and inline errors.</li>
-            <li><code>tools/validate_pack.py</code> checks manifest fields, confined paths, layers and GPU textures.</li>
-            <li>Optional <code>requires</code> and <code>min_game_version</code> gates skip packs cleanly when a dependency is missing.</li>
+        <div class="detail-group">
+          <h2>For mod authors</h2>
+          <p class="detail-lead">Other mods can ship full art for their own cards without editing Full Art Spire's folder. Place a pack under <code>full_art/&lt;pack&gt;/pack.json</code> inside your mod (or under <code>user://full_art_spire/packs/</code> for local packs) and match cards by their .NET <code>runtime_model</code> type name.</p>
+          <p class="detail-lead">Optional <code>requires</code> and <code>min_game_version</code> gates skip packs cleanly when a dependency is missing. Full manifest examples, editor validation, and texture checks live in the repository documentation:</p>
+          <ul class="doc-links">
+            <li><a href="https://github.com/tzii/full-art-spire/blob/main/docs/pack-format.md" target="_blank" rel="noopener noreferrer">Pack format v2 specification and JSON example</a></li>
+            <li><a href="https://github.com/tzii/full-art-spire/blob/main/docs/pack.schema.json" target="_blank" rel="noopener noreferrer">JSON Schema (<code>docs/pack.schema.json</code>)</a></li>
+            <li><a href="https://github.com/tzii/full-art-spire/blob/main/tools/validate_pack.py" target="_blank" rel="noopener noreferrer">Pack validator (<code>tools/validate_pack.py</code>)</a></li>
           </ul>
-          <div class="btn-row">
-            <a class="pill pill-ink" href="https://github.com/tzii/full-art-spire/blob/main/docs/pack-format.md" target="_blank" rel="noopener noreferrer">Read the pack format</a>
-            <a class="pill" href="https://github.com/tzii/full-art-spire" target="_blank" rel="noopener noreferrer">Schema &amp; validator on GitHub</a>
-          </div>
-        </div>
-
-        <div class="code-panel" aria-label="Example pack.json manifest" data-reveal style="--r: 1.5deg">
-          <div class="code-panel-bar">
-            <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
-            <span>full_art/my_character/pack.json</span>
-          </div>
-          <pre><code>{
-  <b>"format"</b>: <s>"full_art_pack"</s>,
-  <b>"format_version"</b>: <u>2</u>,
-  <b>"id"</b>: <s>"author.my_character"</s>,
-  <b>"name"</b>: <s>"My Character"</s>,
-  <b>"version"</b>: <s>"1.0.0"</s>,
-  <b>"requires"</b>: [{ <b>"mod"</b>: <s>"my_character_mod"</s> }],
-  <b>"cards"</b>: [
-    {
-      <b>"runtime_model"</b>: <s>"MyMod.Cards.ExampleCard"</s>,
-      <b>"art"</b>: <s>"art/example_card.png"</s>,
-      <b>"layers"</b>: {
-        <b>"background"</b>: <s>"layers/example_card_bg.png"</s>,
-        <b>"foreground_mask"</b>: <s>"layers/example_card_mask.png"</s>
-      }
-    }
-  ]
-}</code></pre>
-        </div>
-      </div>
-    </section>
-
-    <!-- How it's made -->
-    <section id="how-its-made" class="wrap section">
-      <div class="section-head section-head-plain">
-        <p class="sticker sticker-yellow">Transparency</p>
-        <h2>How it's made.</h2>
-        <p class="section-lead">How the full-art extensions, depth layers and packaged files are produced.</p>
-      </div>
-      <div class="notes">
-        <div class="note" style="--c: var(--yellow); --r: -1.5deg" data-reveal>
-          <h3>AI-generated extensions &amp; backgrounds</h3>
-          <p>The full-art extensions and depth-layer backgrounds are AI-generated (OpenAI image models), starting from Mega Crit's original card art and reviewed against it.</p>
-        </div>
-        <div class="note" style="--c: var(--pink); --r: 1deg" data-reveal>
-          <h3>Re-encoded release images</h3>
-          <p>Released images are re-encoded to save space, which removes the C2PA Content Credentials the image generator embedded.</p>
-        </div>
-        <div class="note" style="--c: var(--blue); --r: -0.5deg" data-reveal>
-          <h3>Cut-outs &amp; edge artifacts</h3>
-          <p>Some foreground cut-outs may show small edge artifacts. If you spot one in game, press <kbd>F8</kbd> while hovering the card to save a local report and share it with a screenshot.</p>
-        </div>
-        <div class="note" style="--c: var(--green); --r: 1.5deg" data-reveal>
-          <h3>Game version coverage</h3>
-          <p>Full art for every card of Slay the Spire 2 v0.107.1 and the v0.113.1–v0.114.0 public beta; checked in game on v0.114.0.</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- Closing call to action -->
-    <section class="wrap section">
-      <div class="finale">
-        <div class="hero-burst finale-burst" aria-hidden="true"></div>
-        <p class="finale-kicker">Ready when you are</p>
-        <p class="finale-title">Deal yourself<br>a prettier hand.</p>
-        <div class="btn-row btn-row-center">
-          <a class="pill pill-big pill-ink" href="https://github.com/tzii/full-art-spire/releases/latest" target="_blank" rel="noopener noreferrer" data-confetti>
-            Download latest release
-            <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14"/></svg>
-          </a>
-          <a class="pill pill-big" href="https://github.com/tzii/full-art-spire" target="_blank" rel="noopener noreferrer">Source on GitHub</a>
         </div>
       </div>
     </section>
@@ -875,13 +753,14 @@
 
   <footer class="site-footer">
     <div class="wrap footer-inner">
-      <p class="footer-legal">Unofficial fan project, not affiliated with or endorsed by Mega Crit. Slay the Spire 2 art, characters and designs &copy; Mega Crit. BaseLib by Alchyr. Code under the MIT License, which covers no artwork.</p>
-      <div class="footer-meta">
-        <span>Made by tzii</span>
+      <p class="footer-legal">Unofficial fan project, not affiliated with or endorsed by Mega Crit. Original Slay the Spire 2 art, characters, and designs &copy; Mega Crit. BaseLib by Alchyr. Code under the MIT License; artwork is excluded.</p>
+      <nav class="footer-links" aria-label="Project links">
+        <a href="https://tzii.github.io/" target="_blank" rel="noopener noreferrer">Made by tzii</a>
+        <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3843203948" target="_blank" rel="noopener noreferrer">Steam Workshop</a>
         <a href="https://github.com/tzii/full-art-spire" target="_blank" rel="noopener noreferrer">GitHub</a>
-        <a href="https://github.com/tzii/full-art-spire/releases/latest" target="_blank" rel="noopener noreferrer">Releases</a>
-        <a href="https://github.com/tzii/full-art-spire/blob/main/docs/pack-format.md" target="_blank" rel="noopener noreferrer">Pack format</a>
-      </div>
+        <a href="https://www.nexusmods.com/slaythespire2/mods/1607" target="_blank" rel="noopener noreferrer">Nexus Mods</a>
+        <a href="https://github.com/tzii/full-art-spire/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Changelog</a>
+      </nav>
     </div>
   </footer>
 
@@ -897,12 +776,13 @@
         </button>
       </div>
       <div class="lightbox-body">
-        <img id="lightbox-img" class="lightbox-img" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="">
+        <img id="lightbox-img" class="lightbox-img" src="assets/hero-still.webp" alt="">
       </div>
       <div class="lightbox-nav">
-        <button type="button" id="lightbox-prev" class="pill">&#8592; Previous</button>
-        <span id="lightbox-counter" class="lightbox-counter" aria-live="polite"></span>
-        <button type="button" id="lightbox-next" class="pill">Next &#8594;</button>
+        <button type="button" id="lightbox-prev" class="btn btn-secondary">Previous</button>
+        <span id="lightbox-counter" class="lightbox-counter"></span>
+        <span id="lightbox-live" class="sr-only" aria-live="polite"></span>
+        <button type="button" id="lightbox-next" class="btn btn-secondary">Next</button>
       </div>
     </div>
   </dialog>

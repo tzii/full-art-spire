@@ -1,124 +1,62 @@
 /* Full Art Spire — showcase interactions (vanilla JS, zero dependencies) */
 
-/**
- * Maintainer configuration: fill in these fields in one place once published.
- * - steamWorkshopUrl / nexusModsUrl: leave empty to show disabled "Coming soon" buttons.
- * - youtubeVideoId: optional 11-character YouTube video ID; leave empty to hide the Trailer section.
- */
-const SITE_CONFIG = {
-  steamWorkshopUrl: "https://steamcommunity.com/sharedfiles/filedetails/?id=3843203948",
-  nexusModsUrl: "https://www.nexusmods.com/slaythespire2/mods/1607",
-  youtubeVideoId: "L7VRYHN1NZk",
-};
-
 (() => {
   const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const finePointerQuery = window.matchMedia("(hover: hover) and (pointer: fine)");
+  let animationsPaused = false;
   const reduced = () => reducedMotionQuery.matches;
+  const motionStopped = () => reduced() || animationsPaused;
 
-  // 1. Store buttons and optional YouTube trailer (privacy-enhanced youtube-nocookie.com)
-  function applyStoreConfig() {
-    const bindings = [
-      { id: "btn-workshop", url: SITE_CONFIG.steamWorkshopUrl },
-      { id: "btn-nexus", url: SITE_CONFIG.nexusModsUrl },
-    ];
-
-    for (const { id, url } of bindings) {
-      const el = document.getElementById(id);
-      if (!el) continue;
-      const trimmed = typeof url === "string" ? url.trim() : "";
-      const badge = el.querySelector(".btn-badge");
-      if (/^https:\/\/.+/i.test(trimmed)) {
-        el.href = trimmed;
-        el.target = "_blank";
-        el.rel = "noopener noreferrer";
-        el.classList.remove("is-disabled");
-        el.removeAttribute("aria-disabled");
-        el.removeAttribute("tabindex");
-        if (badge) badge.remove();
-      } else {
-        el.removeAttribute("href");
-        el.classList.add("is-disabled");
-        el.setAttribute("aria-disabled", "true");
-        el.setAttribute("tabindex", "-1");
-      }
-    }
-
-    const trailerSection = document.getElementById("trailer");
-    const trailerHost = document.getElementById("trailer-embed");
-    const vid = typeof SITE_CONFIG.youtubeVideoId === "string" ? SITE_CONFIG.youtubeVideoId.trim() : "";
-    if (trailerSection && trailerHost && /^[A-Za-z0-9_-]{11}$/.test(vid)) {
-      const iframe = document.createElement("iframe");
-      iframe.src = `https://www.youtube-nocookie.com/embed/${vid}`;
-      iframe.title = "Full Art Spire trailer";
-      iframe.loading = "lazy";
-      iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture";
-      iframe.allowFullscreen = true;
-      iframe.referrerPolicy = "strict-origin-when-cross-origin";
-      trailerHost.replaceChildren(iframe);
-      trailerSection.hidden = false;
+  function syncUrlParam(key, value, defaultValue) {
+    try {
+      const url = new URL(window.location.href);
+      if (!value || value === defaultValue) url.searchParams.delete(key);
+      else url.searchParams.set(key, value);
+      window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+    } catch {
+      /* ignore history restrictions on file:// or sandboxed frames */
     }
   }
 
-  // 2. Light / dark toggle. The choice is a per-browser convenience; the page works without it.
+  function readUrlParam(key) {
+    try {
+      return new URLSearchParams(window.location.search).get(key);
+    } catch {
+      return null;
+    }
+  }
+
+  // 1. Light / dark theme toggle (graceful fallback when storage is blocked)
   function initThemeToggle() {
     const btn = document.querySelector("[data-theme-toggle]");
     if (!btn) return;
     const root = document.documentElement;
     const systemDark = window.matchMedia("(prefers-color-scheme: dark)");
+    const themeMetas = Array.from(document.querySelectorAll('meta[name="theme-color"]'));
     const current = () => root.getAttribute("data-theme") || (systemDark.matches ? "dark" : "light");
-    const label = () => btn.setAttribute("aria-label", current() === "dark" ? "Switch to light theme" : "Switch to dark theme");
-    label();
-    systemDark.addEventListener("change", label);
+
+    function syncThemeMeta(theme) {
+      const color = theme === "dark" ? "#141210" : "#f9f5ee";
+      for (const meta of themeMetas) meta.setAttribute("content", color);
+    }
+
+    const updateLabel = () => {
+      const theme = current();
+      btn.setAttribute("aria-label", theme === "dark" ? "Switch to light theme" : "Switch to dark theme");
+      if (root.hasAttribute("data-theme")) syncThemeMeta(theme);
+    };
+
+    updateLabel();
+    systemDark.addEventListener("change", updateLabel);
     btn.addEventListener("click", () => {
       const next = current() === "dark" ? "light" : "dark";
       root.setAttribute("data-theme", next);
-      try { localStorage.setItem("fas-theme", next); } catch (e) { /* storage blocked: keep for this visit */ }
-      label();
+      try { localStorage.setItem("fas-theme", next); } catch { /* storage blocked */ }
+      syncThemeMeta(next);
+      updateLabel();
     });
   }
 
-  // 3. Endless card ribbons: duplicate each track once so the -50% loop is seamless.
-  function initRibbons() {
-    for (const track of document.querySelectorAll("[data-ribbon]")) {
-      for (const child of Array.from(track.children)) {
-        const copy = child.cloneNode(true);
-        copy.setAttribute("aria-hidden", "true");
-        track.appendChild(copy);
-      }
-    }
-  }
-
-  // 4. Tilt + holographic glare on cards (fine pointers only; off under Reduced Motion).
-  function initTilt() {
-    const faces = document.querySelectorAll("[data-tilt]");
-    for (const face of faces) {
-      const host = face.closest("button") || face;
-      const move = (e) => {
-        if (reduced() || !finePointerQuery.matches) return;
-        const r = face.getBoundingClientRect();
-        if (!r.width) return;
-        const x = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
-        const y = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
-        face.classList.add("is-tilting");
-        face.style.setProperty("--ry", `${((x - 0.5) * 22).toFixed(2)}deg`);
-        face.style.setProperty("--rx", `${((0.5 - y) * 18).toFixed(2)}deg`);
-        face.style.setProperty("--mx", `${(x * 100).toFixed(1)}%`);
-        face.style.setProperty("--my", `${(y * 100).toFixed(1)}%`);
-        face.style.setProperty("--glare", "1");
-      };
-      const leave = () => {
-        face.classList.remove("is-tilting");
-        face.style.setProperty("--rx", "0deg");
-        face.style.setProperty("--ry", "0deg");
-        face.style.setProperty("--glare", "0");
-      };
-      host.addEventListener("pointermove", move);
-      host.addEventListener("pointerleave", leave);
-    }
-  }
-
-  // 5. Accessible before / after sliders driven by native <input type="range">
+  // 2. Accessible before / after sliders driven by native <input type="range">
   function initBeforeAfter() {
     for (const viewport of document.querySelectorAll("[data-ba]")) {
       const range = viewport.querySelector(".ba-range");
@@ -126,6 +64,7 @@ const SITE_CONFIG = {
       const update = () => {
         const val = Math.min(100, Math.max(0, Number(range.value) || 0));
         viewport.style.setProperty("--pos", `${val}%`);
+        range.setAttribute("aria-valuetext", `${val}% full art`);
       };
       range.addEventListener("input", update);
       range.addEventListener("change", update);
@@ -133,7 +72,7 @@ const SITE_CONFIG = {
     }
   }
 
-  // 6. Browser parallax approximation from the shipped background + foreground layers
+  // 3. Browser parallax approximation from the shipped background + foreground layers (pointer + keyboard)
   function initDepthParallax() {
     const stages = document.querySelectorAll("[data-depth-stage]");
     const hints = document.querySelectorAll("[data-depth-hint]");
@@ -141,14 +80,8 @@ const SITE_CONFIG = {
     function syncHintText() {
       for (const hint of hints) {
         hint.textContent = reduced()
-          ? "Static view: Reduced Motion is on."
-          : "Move your pointer over a card, or drag across it.";
-      }
-      if (reduced()) {
-        for (const still of document.querySelectorAll(".depth-still[data-src]")) {
-          still.src = still.dataset.src;
-          still.removeAttribute("data-src");
-        }
+          ? "Static view shown because Reduced Motion is enabled."
+          : "Move your pointer over a card, drag across it, or focus a card and use arrow keys.";
       }
     }
     syncHintText();
@@ -156,37 +89,45 @@ const SITE_CONFIG = {
 
     for (const stage of stages) {
       let draggingTouch = false;
+      let kx = 0;
+      let ky = 0;
 
-      const setOffset = (clientX, clientY) => {
+      const applyOffset = (nx, ny, active) => {
+        stage.style.setProperty("--px", nx.toFixed(4));
+        stage.style.setProperty("--py", ny.toFixed(4));
+        stage.style.setProperty("--active", active ? "1" : "0");
+      };
+
+      const setFromClient = (clientX, clientY) => {
         if (reduced()) return;
         const rect = stage.getBoundingClientRect();
         if (!rect.width || !rect.height) return;
         const nx = Math.max(-1, Math.min(1, ((clientX - rect.left) / rect.width) * 2 - 1));
         const ny = Math.max(-1, Math.min(1, ((clientY - rect.top) / rect.height) * 2 - 1));
-        stage.style.setProperty("--px", nx.toFixed(4));
-        stage.style.setProperty("--py", ny.toFixed(4));
-        stage.style.setProperty("--active", "1");
+        kx = nx;
+        ky = ny;
+        applyOffset(nx, ny, true);
       };
 
       const reset = () => {
         draggingTouch = false;
+        kx = 0;
+        ky = 0;
         stage.classList.remove("is-interacting");
-        stage.style.setProperty("--px", "0");
-        stage.style.setProperty("--py", "0");
-        stage.style.setProperty("--active", "0");
+        applyOffset(0, 0, false);
       };
 
       stage.addEventListener("pointerenter", (e) => {
         if (e.pointerType === "mouse" && !reduced()) {
           stage.classList.add("is-interacting");
-          setOffset(e.clientX, e.clientY);
+          setFromClient(e.clientX, e.clientY);
         }
       });
       stage.addEventListener("pointermove", (e) => {
         if (reduced()) return;
         if (e.pointerType === "mouse" || draggingTouch) {
           stage.classList.add("is-interacting");
-          setOffset(e.clientX, e.clientY);
+          setFromClient(e.clientX, e.clientY);
         }
       });
       stage.addEventListener("pointerdown", (e) => {
@@ -194,75 +135,91 @@ const SITE_CONFIG = {
         if (e.pointerType !== "mouse") {
           draggingTouch = true;
           stage.classList.add("is-interacting");
-          setOffset(e.clientX, e.clientY);
+          setFromClient(e.clientX, e.clientY);
         }
       });
-      stage.addEventListener("pointerup", reset);
+      stage.addEventListener("pointerup", (e) => {
+        if (e.pointerType !== "mouse") reset();
+      });
       stage.addEventListener("pointercancel", reset);
       stage.addEventListener("pointerleave", reset);
+
+      stage.addEventListener("keydown", (e) => {
+        if (reduced()) return;
+        const step = 0.25;
+        if (e.key === "ArrowLeft") { e.preventDefault(); kx = Math.max(-1, kx - step); applyOffset(kx, ky, true); }
+        else if (e.key === "ArrowRight") { e.preventDefault(); kx = Math.min(1, kx + step); applyOffset(kx, ky, true); }
+        else if (e.key === "ArrowUp") { e.preventDefault(); ky = Math.max(-1, ky - step); applyOffset(kx, ky, true); }
+        else if (e.key === "ArrowDown") { e.preventDefault(); ky = Math.min(1, ky + step); applyOffset(kx, ky, true); }
+        else if (e.key === "Escape" || e.key === "0") { e.preventDefault(); reset(); }
+      });
+      stage.addEventListener("blur", reset);
     }
   }
 
-  // 7. Upgrade the rarity finish loops to their animated versions only once scrolled into view
-  function initDeferredLoops() {
-    const imgs = Array.from(document.querySelectorAll("img[data-anim-src]"));
-    if (!imgs.length) return;
+  // 4. Shader-rendered animated WebP loops + WCAG 2.2.2 Pause/Play control
+  const animToggleBtns = Array.from(document.querySelectorAll("[data-anim-toggle]"));
+  const heroLoopImg = document.querySelector("img[data-hero-loop]");
+  const finishLoopImgs = Array.from(document.querySelectorAll("img[data-anim-src]:not([data-hero-loop])"));
 
-    reducedMotionQuery.addEventListener("change", () => {
-      for (const img of imgs) {
-        if (reduced()) {
-          if (img.dataset.stillSrc) img.src = img.dataset.stillSrc;
-        } else if (img.dataset.activated === "true" && img.dataset.animSrc) {
-          img.src = img.dataset.animSrc;
-        }
+  function syncAnimatedImages() {
+    const paused = motionStopped();
+    if (heroLoopImg) {
+      const target = paused ? heroLoopImg.dataset.stillSrc : heroLoopImg.dataset.animSrc;
+      if (target && heroLoopImg.getAttribute("src") !== target) heroLoopImg.setAttribute("src", target);
+    }
+    for (const img of finishLoopImgs) {
+      if (paused) {
+        if (img.dataset.stillSrc) img.setAttribute("src", img.dataset.stillSrc);
+      } else if (img.dataset.activated === "true" && img.dataset.animSrc) {
+        img.setAttribute("src", img.dataset.animSrc);
       }
-    });
+    }
+    for (const btn of animToggleBtns) {
+      btn.setAttribute("aria-pressed", animationsPaused ? "true" : "false");
+      btn.textContent = animationsPaused ? "Play animations" : "Pause animations";
+    }
+  }
 
-    const activateImg = (img) => {
+  function activateFinishLoopsIn(container) {
+    const imgs = container ? Array.from(container.querySelectorAll("img[data-anim-src]")) : finishLoopImgs;
+    for (const img of imgs) {
       img.dataset.activated = "true";
-      if (!reduced() && img.dataset.animSrc) img.src = img.dataset.animSrc;
-    };
+      if (!motionStopped() && img.dataset.animSrc) img.setAttribute("src", img.dataset.animSrc);
+    }
+  }
 
-    if ("IntersectionObserver" in window) {
+  function initAnimatedLoops() {
+    for (const btn of animToggleBtns) {
+      btn.addEventListener("click", () => {
+        animationsPaused = !animationsPaused;
+        syncAnimatedImages();
+      });
+    }
+    reducedMotionQuery.addEventListener("change", syncAnimatedImages);
+    syncAnimatedImages();
+
+    if ("IntersectionObserver" in window && finishLoopImgs.length) {
       const io = new IntersectionObserver((entries) => {
         for (const entry of entries) {
           if (entry.isIntersecting) {
-            activateImg(entry.target);
+            activateFinishLoopsIn(entry.target.parentElement);
             io.unobserve(entry.target);
           }
         }
       }, { rootMargin: "160px 0px" });
-      for (const img of imgs) io.observe(img);
-    } else {
-      for (const img of imgs) activateImg(img);
+      for (const img of finishLoopImgs) io.observe(img);
     }
   }
 
-  // 8. Accessible ARIA tabs for the gallery; the panel takes the pool's colour and deals its cards in
-  function initTabs() {
-    const tablist = document.querySelector("[data-gallery-tabs]");
+  // 5. Generic ARIA tablist wiring with URL query sync
+  function initTablist(selector, { param, attr, defaultValue, onActivate } = {}) {
+    const tablist = document.querySelector(selector);
     if (!tablist) return;
     const tabs = Array.from(tablist.querySelectorAll('[role="tab"]'));
-    const galleryPanel = tablist.closest(".gallery-panel");
+    if (!tabs.length) return;
 
-    function hydratePanel(panel) {
-      for (const img of panel.querySelectorAll("img[data-src]")) {
-        img.src = img.dataset.src;
-        img.removeAttribute("data-src");
-      }
-    }
-
-    function deal(panel) {
-      if (reduced()) return;
-      const grid = panel.querySelector(".card-grid");
-      if (!grid) return;
-      Array.from(grid.children).forEach((tile, i) => tile.style.setProperty("--i", String(i)));
-      grid.classList.remove("is-dealing");
-      void grid.offsetWidth; // restart the animation
-      grid.classList.add("is-dealing");
-    }
-
-    function activate(tab, moveFocus) {
+    function activate(tab, { moveFocus = false, updateUrl = true } = {}) {
       for (const candidate of tabs) {
         const selected = candidate === tab;
         candidate.setAttribute("aria-selected", selected ? "true" : "false");
@@ -271,17 +228,16 @@ const SITE_CONFIG = {
         const panel = panelId ? document.getElementById(panelId) : null;
         if (!panel) continue;
         panel.hidden = !selected;
-        if (selected) {
-          hydratePanel(panel);
-          deal(panel);
-        }
+        if (selected && onActivate) onActivate(panel, candidate);
       }
-      if (galleryPanel && tab.dataset.pool) galleryPanel.dataset.pool = tab.dataset.pool;
+      if (updateUrl && param) {
+        syncUrlParam(param, tab.dataset[attr], defaultValue);
+      }
       if (moveFocus) tab.focus();
     }
 
     for (const tab of tabs) {
-      tab.addEventListener("click", () => activate(tab, false));
+      tab.addEventListener("click", () => activate(tab));
       tab.addEventListener("keydown", (e) => {
         const idx = tabs.indexOf(tab);
         let next = -1;
@@ -291,13 +247,65 @@ const SITE_CONFIG = {
         else if (e.key === "End") next = tabs.length - 1;
         if (next >= 0) {
           e.preventDefault();
-          activate(tabs[next], true);
+          activate(tabs[next], { moveFocus: true });
         }
       });
     }
+
+    const initialVal = param ? readUrlParam(param) : null;
+    if (initialVal) {
+      const match = tabs.find((t) => t.dataset[attr] === initialVal);
+      if (match) activate(match, { moveFocus: false, updateUrl: false });
+    }
   }
 
-  // 9. Accessible card lightbox (<dialog>) with previous / next navigation
+  // 6. Clean Art (V) interactive toggle & hold-V demonstration
+  function initCleanArt() {
+    const toggle = document.querySelector("[data-clean-art-toggle]");
+    const stage = document.querySelector("[data-clean-art-stage]");
+    if (!toggle || !stage) return;
+    const framed = stage.querySelector(".clean-art-framed");
+    const overlay = stage.querySelector(".clean-art-overlay");
+
+    let lockedOn = false;
+    let holdingV = false;
+
+    function render() {
+      const clean = lockedOn || holdingV;
+      stage.classList.toggle("is-clean", clean);
+      toggle.setAttribute("aria-pressed", clean ? "true" : "false");
+      if (framed) framed.setAttribute("aria-hidden", clean ? "true" : "false");
+      if (overlay) overlay.setAttribute("aria-hidden", clean ? "false" : "true");
+    }
+
+    render();
+
+    toggle.addEventListener("click", () => {
+      lockedOn = !lockedOn;
+      render();
+    });
+
+    toggle.addEventListener("keydown", (e) => {
+      if ((e.key === "v" || e.key === "V") && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        holdingV = true;
+        render();
+      }
+    });
+    toggle.addEventListener("keyup", (e) => {
+      if (e.key === "v" || e.key === "V") {
+        holdingV = false;
+        render();
+      }
+    });
+    toggle.addEventListener("blur", () => {
+      if (holdingV) {
+        holdingV = false;
+        render();
+      }
+    });
+  }
+
+  // 7. Accessible card lightbox (<dialog>) enhancing native <a href="...full.webp"> links
   function initLightbox() {
     const dialog = document.getElementById("card-lightbox");
     if (!dialog) return;
@@ -305,6 +313,7 @@ const SITE_CONFIG = {
     const titleEl = dialog.querySelector("#lightbox-title");
     const subEl = dialog.querySelector("#lightbox-sub");
     const counterEl = dialog.querySelector("#lightbox-counter");
+    const liveEl = dialog.querySelector("#lightbox-live");
     const closeBtn = dialog.querySelector("#lightbox-close");
     const prevBtn = dialog.querySelector("#lightbox-prev");
     const nextBtn = dialog.querySelector("#lightbox-next");
@@ -314,17 +323,23 @@ const SITE_CONFIG = {
     let lastTrigger = null;
 
     function render() {
-      const btn = group[index];
-      if (!btn) return;
-      const name = btn.dataset.name || "";
-      const meta = btn.dataset.meta || "";
-      const thumbAlt = btn.querySelector("img")?.alt;
-      dialog.classList.toggle("is-wide", btn.dataset.wide === "true");
+      const trigger = group[index];
+      if (!trigger) return;
+      const name = trigger.dataset.name || "";
+      const poolLabel = trigger.dataset.poolLabel || "";
+      const rarity = trigger.dataset.rarity || "";
+      const meta = poolLabel && rarity && poolLabel !== rarity
+        ? `${poolLabel}, ${rarity}`
+        : (poolLabel || rarity);
+      const thumbAlt = trigger.querySelector("img")?.alt;
+      const fullUrl = trigger.getAttribute("href") || trigger.dataset.full || "";
+      dialog.classList.toggle("is-wide", trigger.dataset.wide === "true");
       titleEl.textContent = name;
       subEl.textContent = meta;
-      imgEl.src = btn.dataset.full || "";
-      imgEl.alt = thumbAlt || `${name} (${meta}) — full-art card`;
-      counterEl.textContent = `${index + 1} / ${group.length}`;
+      imgEl.src = fullUrl;
+      imgEl.alt = thumbAlt || `${name} (${meta}) full-art card`;
+      counterEl.textContent = `${index + 1} of ${group.length}`;
+      if (liveEl) liveEl.textContent = `${name}, ${index + 1} of ${group.length}`;
       prevBtn.disabled = group.length <= 1;
       nextBtn.disabled = group.length <= 1;
     }
@@ -352,8 +367,12 @@ const SITE_CONFIG = {
     }
 
     document.addEventListener("click", (e) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const trigger = e.target.closest("[data-lightbox-item]");
-      if (trigger) openFrom(trigger);
+      if (trigger) {
+        e.preventDefault();
+        openFrom(trigger);
+      }
     });
     closeBtn.addEventListener("click", close);
     prevBtn.addEventListener("click", () => step(-1));
@@ -368,65 +387,7 @@ const SITE_CONFIG = {
     });
   }
 
-  // 10. Pop elements in as they scroll into view, then hand them back to their own hover styles
-  function initReveal() {
-    const els = Array.from(document.querySelectorAll("[data-reveal]"));
-    const settle = (el) => {
-      el.classList.add("is-in");
-      setTimeout(() => {
-        el.removeAttribute("data-reveal");
-        el.classList.remove("is-in");
-      }, 900);
-    };
-    if (reduced() || !("IntersectionObserver" in window)) {
-      els.forEach((el) => el.removeAttribute("data-reveal"));
-      return;
-    }
-    const io = new IntersectionObserver((entries) => {
-      entries.filter((e) => e.isIntersecting).forEach((entry, i) => {
-        setTimeout(() => settle(entry.target), i * 90);
-        io.unobserve(entry.target);
-      });
-    }, { rootMargin: "0px 0px -8% 0px" });
-    els.forEach((el) => io.observe(el));
-  }
-
-  // 11. A little confetti when someone heads off to download
-  function initConfetti() {
-    const shapes = ["✦", "◆", "●", "★", "♥", "♠", "♣", "♦"];
-    const colors = ["#ff5e4a", "#ff7cc0", "#ffd23f", "#4fd68a", "#6b9bff", "#a487ff", "#ff9a2e"];
-    document.addEventListener("click", (e) => {
-      const btn = e.target.closest("[data-confetti]");
-      if (!btn || reduced() || typeof document.body.animate !== "function") return;
-      const r = btn.getBoundingClientRect();
-      const ox = r.left + r.width / 2;
-      const oy = r.top + r.height / 2;
-      for (let i = 0; i < 26; i++) {
-        const bit = document.createElement("span");
-        bit.className = "confetti";
-        bit.setAttribute("aria-hidden", "true");
-        bit.textContent = shapes[i % shapes.length];
-        bit.style.color = colors[i % colors.length];
-        bit.style.fontSize = `${14 + Math.random() * 14}px`;
-        document.body.appendChild(bit);
-        const angle = Math.random() * Math.PI * 2;
-        const dist = 70 + Math.random() * 140;
-        const dx = Math.cos(angle) * dist;
-        const dy = Math.sin(angle) * dist - 60;
-        const spin = (Math.random() - 0.5) * 720;
-        bit.animate(
-          [
-            { transform: `translate(${ox}px, ${oy}px) translate(-50%, -50%) scale(.4) rotate(0deg)`, opacity: 1 },
-            { transform: `translate(${ox + dx}px, ${oy + dy}px) translate(-50%, -50%) scale(1) rotate(${spin / 2}deg)`, opacity: 1, offset: 0.55 },
-            { transform: `translate(${ox + dx * 1.2}px, ${oy + dy + 160}px) translate(-50%, -50%) scale(.8) rotate(${spin}deg)`, opacity: 0 },
-          ],
-          { duration: 1100 + Math.random() * 500, easing: "cubic-bezier(.2,.7,.4,1)" }
-        ).onfinish = () => bit.remove();
-      }
-    });
-  }
-
-  // 12. Play the silent in-game capture when scrolled into view (off under Reduced Motion; respects user pause)
+  // 8. Play silent in-game capture when scrolled into view (off under Reduced Motion; respects user pause)
   function initInGameVideo() {
     const videos = Array.from(document.querySelectorAll("video[data-ingame-video]"));
     if (!videos.length) return;
@@ -462,16 +423,24 @@ const SITE_CONFIG = {
     }
   }
 
-  applyStoreConfig();
   initThemeToggle();
-  initRibbons();
-  initTilt();
   initBeforeAfter();
   initDepthParallax();
-  initDeferredLoops();
-  initTabs();
+  initAnimatedLoops();
+  initTablist("[data-examine-tabs]", {
+    param: "examine",
+    attr: "view",
+    defaultValue: "compare",
+    onActivate: (panel) => {
+      if (panel.id === "examine-panel-finishes") activateFinishLoopsIn(panel);
+    },
+  });
+  initTablist("[data-gallery-tabs]", {
+    param: "pool",
+    attr: "pool",
+    defaultValue: "ironclad",
+  });
+  initCleanArt();
   initLightbox();
-  initReveal();
-  initConfetti();
   initInGameVideo();
 })();

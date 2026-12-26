@@ -32,40 +32,29 @@ Pass `--skip-godot` to re-encode WebP/JPG/PNG outputs using the already-rendered
 
 After running, check `_build/out/verify_before_after.jpg` to visually verify pixel alignment across the 50/50 split seam of each Before/After card.
 
-## Filling In Store Links & Trailer
+## Store Links & Trailer
 
-Edit the single `SITE_CONFIG` object at the top of `../script.js`:
-
-```js
-const SITE_CONFIG = {
-  steamWorkshopUrl: "https://steamcommunity.com/sharedfiles/filedetails/?id=...",
-  nexusModsUrl: "https://www.nexusmods.com/slaythespire2/mods/...",
-  youtubeVideoId: "YOUR_11_CHAR_ID",
-};
-```
-
-- Leaving `steamWorkshopUrl` or `nexusModsUrl` blank keeps that button disabled with a **Coming soon** badge.
-- Leaving `youtubeVideoId` blank keeps the **Trailer** section hidden and loads nothing from YouTube. When filled in, the page embeds `https://www.youtube-nocookie.com/embed/<id>`.
+Steam Workshop, GitHub Releases, Nexus Mods, and the YouTube trailer link are written directly as static HTML `href` attributes in `../index.html` so they work immediately without JavaScript.
 
 ## In-Game Captures
 
-Real in-game captures sit under `../assets/ingame-*.webp` (the BaseLib Card packs settings, the live pack-on/pack-off combat comparison pair, and the six-shot in-game gallery) alongside the silent 720p gameplay reel at `../assets/ingame-reel.mp4` (poster `../assets/ingame-reel-poster.webp`). The two settings shots (`ingame-settings-packs`, `ingame-settings-finishes`) come from 1.0.0 on v0.114.0, resized from 2560×1440 Steam screenshots; the rest are from v0.113.1. `build_media.py` does not touch `ingame-*` files.
+Real in-game captures sit under `../assets/ingame-*.webp` (the live pack-on/pack-off combat comparison pair, the Clean Art inspect view, and the in-game screenshots) alongside the silent 720p gameplay reel at `../assets/ingame-reel.mp4` (poster `../assets/ingame-reel-poster.webp`). `ingame-settings-finishes.webp` comes from 1.0.0 on v0.114.0, resized from a 2560×1440 Steam screenshot; the rest are from v0.113.1. `build_media.py` does not touch `ingame-*` files.
 
 ## Press / Store Images
 
-The Workshop thumbnail, the social card and the banner are drawn by `press.html`
-(the site's fonts, stickers and card art) and screenshotted by `render_press.mjs`
-with a local headless Chrome or Edge. Node 22+ is enough; nothing is downloaded.
+The Workshop thumbnail, the social card, and the banner are drawn by `press.html`
+and screenshotted by `render_press.mjs` with a local headless Chrome or Edge.
+Node 22+ is enough; nothing is downloaded.
 
 ```bash
 node _build/render_press.mjs            # all five
-node _build/render_press.mjs --only square
+node _build/render_press.mjs --only og
 ```
 
 - `press/workshop-preview.png`: 864×864 PNG, Steam Workshop preview, kept under 1,000,000 bytes; it includes a Fool card
-- `assets/og-card.jpg`: 1200×630 Open Graph / Twitter card
+- `assets/og-card.jpg`: 1200×630 Open Graph / Twitter card (flat gallery layout matching the site)
 - `press/hero-1920x1080.jpg`: 1920×1080 banner (Nexus header, video thumbnail)
-- `press/placement-before-after-1920x1080.jpg` and `-1080.jpg`: the 1.0 placement overhaul, drawn by `placement.html?layout=wide|square` from `placement/*.webp` (art exported from the packaged 0.4.1 and 1.0.0 mods; the shaded panel marks where the card text sits). `assets/placement-1-0.webp` is a 1600×900 copy of the wide one for the page's "Placement, fixed." section.
+- `press/placement-before-after-1920x1080.jpg` and `-1080.jpg`: archival 1.0 placement comparison assets drawn by `placement.html?layout=wide|square` from `placement/*.webp`
 
 `build_media.py` also writes these three files in its older style, so run
 `render_press.mjs` after it. Open `press.html?layout=square|og|banner` in a
