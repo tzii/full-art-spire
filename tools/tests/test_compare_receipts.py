@@ -143,6 +143,7 @@ class PackagedUpdateTests(unittest.TestCase):
         status, _ = self.main("--pack-source", str(source), "--version", "1.1.0", "--output", str(self.root / "v3"),
                               "--compare-receipt", old, "--max-update-bytes", "10")
         self.assertEqual(1, status, "an update over the limit fails the packaging run")
+        self.assertFalse((self.root / "v3").exists())
         status, _ = self.main("--pack-source", str(source), "--version", "1.1.0", "--output", str(self.root / "v4"),
                               "--compare-receipt", old, "--max-update-bytes", "10000000")
         self.assertEqual(0, status)

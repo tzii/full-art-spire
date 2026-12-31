@@ -332,6 +332,60 @@ class AuthorTests(unittest.TestCase):
         with patch.object(validate_pack, "validate_v2_pack", side_effect=AssertionError("read outside pack")):
             self.reject("links are not allowed")
 
+    def assemble_mod(self, *, hardlink: bool = False) -> dict:
+        dll = self.root / "FullArtSpire.dll"
+        write(dll, b"MZ test runtime")
+        return pack.package_mod.assemble([self.source], dll, None, self.output, hardlink)
+
+    def populate_mod_source(self) -> None:
+        self.source = self.root / PACK_ID
+        self.manifest = self.source / "pack.json"
+        self.init_args[1] = str(self.source)
+        self.populate()
+
+    def test_mod_assembly_rejects_redirected_v2_art_and_private_files(self) -> None:
+        self.populate_mod_source()
+        outside = self.root / "outside"
+        art = self.source / "art"
+        art.rename(outside)
+        write(outside / "private.txt", "do not ship")
+        self.link_directory(art, outside)
+        with self.assertRaisesRegex(pack.package_mod.PackageError, "links are not allowed"):
+            self.assemble_mod()
+        self.assertFalse(self.output.exists())
+
+    def test_mod_assembly_checks_png_and_preserves_only_pack_files_and_docs(self) -> None:
+        self.populate_mod_source()
+        write(self.source / ART, png()[:-3])
+        with self.assertRaisesRegex(pack.package_mod.PackageError, "expected a PNG"):
+            self.assemble_mod()
+        self.assertFalse(self.output.exists())
+        write(self.source / ART, png())
+        for path in ["LICENSE", "README.md", "docs/install.txt", "art/private.txt", "notes.txt", "unused.png"]:
+            write(self.source / path, "test")
+        receipt = self.assemble_mod(hardlink=True)
+        prefix = f"packs/{PACK_ID}/"
+        self.assertEqual({name.removeprefix(prefix) for name in receipt["files"] if name.startswith(prefix)},
+                         {"pack.json", ART, "README.md", "LICENSE", "docs/install.txt"})
+
+    def test_mod_assembly_rechecks_sources_after_collection(self) -> None:
+        self.populate_mod_source()
+        outside = self.root / "outside"
+        write(outside / "card.png", png(128, 192))
+        collect = pack.package_mod.collect_source
+
+        def redirected(folder):
+            result = collect(folder)
+            art = self.source / "art"
+            art.rename(self.root / "old")
+            self.link_directory(art, outside)
+            return result
+
+        with patch.object(pack.package_mod, "collect_source", side_effect=redirected):
+            with self.assertRaisesRegex(pack.package_mod.PackageError, "outside"):
+                self.assemble_mod(hardlink=True)
+        self.assertFalse(self.output.exists())
+
     def test_redirected_source_after_validation_is_not_copied(self) -> None:
         self.populate()
         outside = self.root / "outside"

@@ -12,9 +12,9 @@ A pack source is either
     gpu-textures.audit), optionally with v2 pack folders under packs/; or
   * one v2 pack folder (it contains pack.json).
 
-Only files a card references are copied: the PNG if the source has it, otherwise
-the GPU variant its gpu-textures.audit lists for it (hash-checked). The audits
-of all sources are merged into one. When two sources supply the same pack
+For v1 packs, copy the referenced PNGs or their hash-checked GPU variants and
+merge their audits. V2 packs keep their own verified assets, audit and docs.
+When two sources supply the same pack
 (same packs/ entry name), the later --pack-source wins. Two packs that need the
 same path with different bytes are an error.
 
@@ -41,7 +41,9 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import zipfile
+from contextlib import contextmanager
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, field
 from functools import partial
@@ -49,6 +51,7 @@ from pathlib import Path, PurePosixPath
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # compare_receipts sits next to this script
 import compare_receipts  # noqa: E402
+import pack_v2  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[1]
 MOD_ID = "full_art_spire"
@@ -80,10 +83,7 @@ PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 PLAIN_PNG_CHUNKS = frozenset({b"IHDR", b"IDAT", b"IEND"})
 # C2PA Content Credentials (a signed JUMBF manifest store). Removed only on request.
 CREDENTIAL_CHUNKS = frozenset({b"caBX"})
-V2_FORMAT = "full_art_pack"
-V2_VERSION = 2
 POOL_RE = re.compile(r"^[a-z0-9_]+$")
-PACK_ID_RE = re.compile(r"^[a-z0-9_]+(\.[a-z0-9_]+)+$")
 LAYER_PATHS = ("background", "foreground", "foreground_mask", "finish_mask")
 EFFECT_PATHS = ("mask", "effect_mask", "protection_mask", "permission_mask")
 ZIP_TIME = (2026, 1, 1, 0, 0, 0)
@@ -226,50 +226,37 @@ def collect_v1(source: Path, pack_file: Path, audit: Audit, reencoded: dict[str,
 
 
 def collect_v2(folder: Path, key: str) -> Pack:
-    manifest = folder / "pack.json"
-    data = read_json(manifest)
-    if data.get("format") != V2_FORMAT or data.get("format_version") != V2_VERSION:
-        raise PackageError(f"{manifest}: format must be {V2_FORMAT!r} with format_version {V2_VERSION}")
-    pack_id = data.get("id")
-    if not isinstance(pack_id, str) or not PACK_ID_RE.fullmatch(pack_id):
-        raise PackageError(f"{manifest}: invalid id {pack_id!r}")
+    try:
+        pack_id, paths, cards = pack_v2.checked_pack(folder, quiet=True, include_docs=True)
+    except ValueError as error:
+        raise PackageError(f"{folder}: {error}") from error
     # Standalone builds use their dotted id as the folder name. Older mod
     # sources use a short undotted key instead.
-    if key != pack_id and not POOL_RE.fullmatch(key):
-        raise PackageError(f"{folder}: use the pack id or a lowercase folder name with a-z, 0-9 and _")
-    cards = data.get("cards")
-    if not isinstance(cards, list):
-        raise PackageError(f"{manifest}: no cards list")
-    audit = Audit.read(folder)
-    missing = []
-    for index, card in enumerate(cards):
-        if not isinstance(card, dict) or not card.get("runtime_model"):
-            raise PackageError(f"{manifest}: card {index} has no runtime_model")
-        for relative in card_paths(card, f"{key} {card['runtime_model']}"):
-            if not (folder / relative).is_file() and not (relative in audit.rows and (folder / audit.rows[relative]["path"]).is_file()):
-                missing.append(relative)
-    if missing:
-        raise PackageError(f"{manifest}: {len(missing)} referenced files missing, e.g. {missing[:3]}")
-    # A v2 pack ships as its author made it, including readmes and its own audit.
-    files = {}
-    for path in sorted(folder.rglob("*")):
-        if path.is_file():
-            files[f"packs/{key}/{path.relative_to(folder).as_posix()}"] = path
-    return Pack(key, "v2", pack_id, folder, manifest, len(cards), files, {})
+    if pack_v2.reserved(key) or (key != pack_id and not POOL_RE.fullmatch(key)):
+        raise PackageError(f"{folder}: use the pack id or a portable lowercase folder name with a-z, 0-9 and _")
+    files = {f"packs/{key}/{path}": folder / path for path in paths}
+    return Pack(key, "v2", pack_id, folder, folder / "pack.json", cards, files, {})
 
 
 def collect_source(source: Path) -> list[Pack]:
+    if pack_v2.is_link(source):
+        raise PackageError(f"links are not allowed in a pack: {source}")
+    source = source.resolve()
     if not source.is_dir():
         raise PackageError(f"pack source is not a folder: {source}")
     if (source / "pack.json").is_file():
         return [collect_v2(source, source.name)]
     packs_dir = source / "packs"
+    if pack_v2.is_link(packs_dir):
+        raise PackageError(f"links are not allowed in a pack: {packs_dir}")
     if not packs_dir.is_dir():
         raise PackageError(f"{source}: neither pack.json nor a packs/ folder")
     audit = Audit.read(source)
     reencoded = read_reencode_audit(source)
     packs = [collect_v1(source, path, audit, reencoded) for path in sorted(packs_dir.glob("*.pack")) if path.is_file()]
     for folder in sorted(path for path in packs_dir.iterdir() if path.is_dir()):
+        if pack_v2.is_link(folder):
+            raise PackageError(f"links are not allowed in a pack: {folder}")
         if (folder / "pack.json").is_file():
             packs.append(collect_v2(folder, folder.name))
     if not packs:
@@ -403,13 +390,33 @@ def optimize_pngs(stage: Path, skip: set[str], carried: dict[str, dict],
     return rows, saved
 
 
+@contextmanager
+def staged_output(output: Path):
+    """Keep the destination available for a retry until every requested file is ready."""
+    if pack_v2.is_link(output):
+        raise PackageError(f"refusing a linked output folder: {output}")
+    output = output.resolve()
+    guard_output(output)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix=".fas-build-", dir=output.parent) as temp:
+        staged = Path(temp) / "build"
+        yield staged
+        guard_output(output)
+        staged.rename(output)
+
+
 def assemble(sources: list[Path], dll: Path, version: str | None, output: Path, hardlink: bool,
              optimize_png: bool = False, strip_credentials: bool = False) -> dict:
-    guard_output(output)
+    with staged_output(output) as staged:
+        return _assemble(sources, dll, version, staged, hardlink, optimize_png, strip_credentials)
+
+
+def _assemble(sources: list[Path], dll: Path, version: str | None, output: Path, hardlink: bool,
+              optimize_png: bool, strip_credentials: bool) -> dict:
     check_dll(dll)
     chosen: dict[str, Pack] = {}
     for source in sources:
-        for pack in collect_source(source.resolve()):
+        for pack in collect_source(source):
             if pack.key in chosen:
                 if chosen[pack.key].kind != pack.kind:
                     raise PackageError(f"packs/{pack.key} cannot be both a v1 file and a v2 folder")
@@ -451,6 +458,12 @@ def assemble(sources: list[Path], dll: Path, version: str | None, output: Path, 
     for relative, path in sorted(files.items()):
         target = stage / relative
         target.parent.mkdir(parents=True, exist_ok=True)
+        if chosen[owners[relative]].kind == "v2":
+            try:
+                pack_v2.copy_asset(path, target, hardlink=hardlink)
+            except ValueError as error:
+                raise PackageError(str(error)) from error
+            continue
         if hardlink:
             try:
                 os.link(path, target)
@@ -458,6 +471,12 @@ def assemble(sources: list[Path], dll: Path, version: str | None, output: Path, 
             except OSError:
                 pass
         shutil.copyfile(path, target)
+    # A pack can change while files are copied. Validate the actual payload too.
+    for pack in chosen.values():
+        if pack.kind == "v2":
+            staged = collect_v2(stage / "packs" / pack.key, pack.key)
+            if (staged.pack_id, staged.cards, staged.files.keys()) != (pack.pack_id, pack.cards, pack.files.keys()):
+                raise PackageError(f"{pack.key}: pack identity or contents changed during the build")
     for relative, row in sorted(rows.items()):
         if sha256(stage / row["path"]) != row["sha256"]:
             raise PackageError(f"GPU variant does not match its audit hash: {row['path']}")
@@ -662,18 +681,22 @@ def main(argv: list[str] | None = None) -> int:
             read_store()  # Fail before the long build and copy, not after.
         if args.build:
             subprocess.run(["dotnet", "build", str(REPO / "src" / "FullArtSpire"), "-c", "Release", "-nologo", "-v", "q"], check=True)
-        output = args.output.resolve()
-        receipt = assemble(args.pack_source, args.dll.resolve(), args.version, output, args.hardlink,
-                           args.optimize_png, args.strip_content_credentials)
-        if args.zip:
-            archive = output / f"FullArtSpire-{receipt['version']}.zip"
-            zip_folder(output / MOD_ID, archive)
-            receipt["archive"] = {"name": archive.name, "bytes": archive.stat().st_size, "sha256": sha256(archive)}
-        if args.workshop:
-            receipt["workshop"] = stage_workshop(output, receipt["version"])
-        (output / "package-receipt.json").write_text(json.dumps(receipt, indent=1) + "\n", encoding="utf-8", newline="\n")
-        if previous is not None:
-            comparison = compare_receipts.compare(previous, receipt, output / MOD_ID)
+        output = args.output.absolute()
+        with staged_output(output) as staged:
+            receipt = _assemble(args.pack_source, args.dll.resolve(), args.version, staged, args.hardlink,
+                                args.optimize_png, args.strip_content_credentials)
+            if args.zip:
+                archive = staged / f"FullArtSpire-{receipt['version']}.zip"
+                zip_folder(staged / MOD_ID, archive)
+                receipt["archive"] = {"name": archive.name, "bytes": archive.stat().st_size, "sha256": sha256(archive)}
+            if args.workshop:
+                receipt["workshop"] = stage_workshop(staged, receipt["version"])
+            (staged / "package-receipt.json").write_text(json.dumps(receipt, indent=1) + "\n", encoding="utf-8", newline="\n")
+            if previous is not None:
+                comparison = compare_receipts.compare(previous, receipt, staged / MOD_ID)
+                if args.max_update_bytes is not None and (error := compare_receipts.limit_error(comparison, args.max_update_bytes)):
+                    print(compare_receipts.report(comparison))
+                    raise PackageError(error)
     except (PackageError, compare_receipts.ReceiptError, subprocess.CalledProcessError, OSError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
@@ -690,9 +713,6 @@ def main(argv: list[str] | None = None) -> int:
               + (f"(updates item {item})" if item else "(creates a new private item; save its ID afterwards)"))
     if comparison is not None:
         print(compare_receipts.report(comparison))
-        if args.max_update_bytes is not None and (error := compare_receipts.limit_error(comparison, args.max_update_bytes)):
-            print(f"error: {error} (the package is in {output}; do not upload it as is)", file=sys.stderr)
-            return 1
     if receipt["runtime"]["dirty"]:
         print("warning: built from a working tree with uncommitted changes", file=sys.stderr)
     return 0
