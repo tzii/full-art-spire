@@ -38,12 +38,23 @@ def write_json(path: Path, value) -> Path:
     return write(path, json.dumps(value))
 
 
-def dds(width: int = 4, height: int = 6, mipmaps: int = 3) -> bytes:
+def dds(width: int = 4, height: int = 6, mipmaps: int = 3, fourcc: bytes = b"DXT1") -> bytes:
     header = bytearray(128)
     header[:4] = b"DDS "
-    struct.pack_into("<IIII", header, 4, 124, 0x2100F, height, width)
+    block = 8 if fourcc == b"DXT1" else 16
+    struct.pack_into("<IIIII", header, 4, 124, 0xA1007, height, width,
+                     block * ((width + 3) // 4) * ((height + 3) // 4))
     struct.pack_into("<I", header, 28, mipmaps)
-    return bytes(header) + b"\0" * 32
+    struct.pack_into("<II4s", header, 76, 32, 4, fourcc)
+    struct.pack_into("<I", header, 108, 0x401008)
+    if fourcc == b"DX10":
+        header.extend(struct.pack("<5I", 98, 3, 0, 1, 0))
+    for _ in range(mipmaps):
+        # 0x40 selects BC7 mode 6. Other formats can encode black with zeros.
+        data = (b"\x40" if fourcc == b"DX10" else b"\0") + bytes(block - 1)
+        header.extend(data * (((width + 3) // 4) * ((height + 3) // 4)))
+        width, height = max(1, width // 2), max(1, height // 2)
+    return bytes(header)
 
 
 def v2_pack(**overrides) -> dict:
@@ -199,7 +210,27 @@ class ValidatorTests(unittest.TestCase):
 
     def test_broken_gpu_variants(self) -> None:
         pack = self.pack(v2_pack(), files=())
+        for code, fmt in [(b"DXT1", "BC1_UNORM"), (b"DXT5", "BC3_UNORM"), (b"DX10", "BC7_UNORM")]:
+            payload = dds(fourcc=code)
+            row = self.gpu(pack, "art/lantern.png", payload, format=fmt)
+            self.assertIsNone(validate_pack.dds_problem(pack / row["path"], row))
+            if Image:
+                with Image.open(pack / row["path"]) as decoded:
+                    decoded.load()
+                    self.assertEqual(decoded.size, (4, 6))
+            self.gpu(pack, "art/lantern.png", payload[:-1], format=fmt)
+            self.assertIssue(self.check(pack), "invalid mip payload length")
+        self.gpu(pack, "art/lantern.png", dds(fourcc=b"DXT5"))
+        self.assertIssue(self.check(pack), "compression format")
+        self.gpu(pack, "art/lantern.png", dds(mipmaps=2))
+        self.assertIssue(self.check(pack), "incomplete or invalid mip chain")
+        for offset, field in ((8, 0x21007), (20, 0), (20, 12345)):
+            payload = bytearray(dds())
+            struct.pack_into("<I", payload, offset, field)
+            self.gpu(pack, "art/lantern.png", bytes(payload))
+            self.assertIssue(self.check(pack), "linear size")
         row = self.gpu(pack, "art/lantern.png")
+        self.assertIn("index says 5", validate_pack.dds_problem(pack / row["path"], dict(row, bytes=5)))
         write(pack / row["path"], dds(mipmaps=1))
         self.assertIssue(self.check(pack), "does not match its sha256")
         self.gpu(pack, "art/lantern.png", dds(mipmaps=1))

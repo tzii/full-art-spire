@@ -13,10 +13,12 @@ internal static class LayeredCardRenderer
     // when the paths, file sizes and write times are unchanged.
     private readonly record struct ValidationKey(ulong Background, ulong Foreground, ulong Mask, string Channel,
         LayerRegistration? Registration, LayerCanvas BackgroundSize, LayerCanvas ForegroundSize, LayerCanvas MaskSize);
-    private static readonly LruCache<ValidationKey, bool> ValidationCache = new(64);
+    private static readonly RetryCache<ValidationKey, LayerVerdict> ValidationCache =
+        new(64, verdict => verdict == LayerVerdict.ReadFailure);
     // Survives texture eviction: an unchanged file set (same paths, sizes and
     // write times) needs no second GPU readback and pixel scan.
-    private static readonly LruCache<string, bool> FileValidationCache = new(1024, StringComparer.Ordinal);
+    private static readonly RetryCache<string, LayerVerdict> FileValidationCache =
+        new(1024, verdict => verdict == LayerVerdict.ReadFailure, StringComparer.Ordinal);
     // Passes from earlier sessions, so a card is decompressed and scanned once.
     private static LayerVerdictStore? _verdicts;
     private static bool _verdictSaveScheduled;
@@ -204,16 +206,18 @@ internal static class LayeredCardRenderer
             return null;
         if (Admit(spec, backgroundTexture!, foregroundTexture!, maskTexture, out var validationKey) is not { } textures)
             return null;
-        if (ValidationCache.TryGetValue(validationKey, out bool valid)) return valid ? textures : null;
+        if (ValidationCache.TryGetValue(validationKey, out var verdict))
+            return verdict == LayerVerdict.Accepted ? textures : null;
         string? fileKey = FileValidationKey(spec, backgroundPath, foregroundPath, spec.UseMask ? maskPath : null);
-        if (fileKey is not null && FileValidationCache.TryGetValue(fileKey, out valid))
+        if (fileKey is not null && FileValidationCache.TryGetValue(fileKey, out verdict))
         {
-            ValidationCache.Set(validationKey, valid);
-            return valid ? textures : null;
+            // Copying a transient failure would restart its two-second deadline.
+            if (verdict != LayerVerdict.ReadFailure) ValidationCache.Set(validationKey, verdict);
+            return verdict == LayerVerdict.Accepted ? textures : null;
         }
         if (fileKey is not null && PassedBefore(fileKey))
         {
-            ValidationCache.Set(validationKey, true);
+            ValidationCache.Set(validationKey, LayerVerdict.Accepted);
             return textures;
         }
         try
@@ -222,16 +226,16 @@ internal static class LayeredCardRenderer
             using Image foreground = foregroundTexture!.GetImage();
             using Image? mask = maskTexture?.GetImage();
             ValidateImages(background, foreground, mask, spec);
-            valid = true;
+            verdict = LayerVerdict.Accepted;
         }
         catch (Exception ex)
         {
             WarnOnce(key, $"Could not load layered card {layers.Background}: {ex.Message}");
-            valid = false;
+            verdict = ex is InvalidDataException ? LayerVerdict.Rejected : LayerVerdict.ReadFailure;
         }
-        ValidationCache.Set(validationKey, valid);
-        if (fileKey is not null) RecordVerdict(fileKey, valid);
-        return valid ? textures : null;
+        ValidationCache.Set(validationKey, verdict);
+        if (fileKey is not null) RecordVerdict(fileKey, verdict);
+        return verdict == LayerVerdict.Accepted ? textures : null;
     }
 
     // Cached textures with a known verdict return at once. Otherwise a worker
@@ -247,7 +251,8 @@ internal static class LayeredCardRenderer
         {
             if (background is null || foreground is null || (spec.UseMask && mask is null)) return null;
             if (Admit(spec, background, foreground, mask, out var cachedKey) is not { } cached) return null;
-            if (ValidationCache.TryGetValue(cachedKey, out bool known)) return known ? cached : null;
+            if (ValidationCache.TryGetValue(cachedKey, out var known))
+                return known == LayerVerdict.Accepted ? cached : null;
         }
         string? fileKey = FileValidationKey(spec, backgroundPath, foregroundPath, spec.UseMask ? maskPath : null);
         if (fileKey is null)
@@ -255,7 +260,8 @@ internal static class LayeredCardRenderer
             WarnOnce(key, $"Layered card file missing: {key.Replace('\n', ' ')}");
             return null;
         }
-        if (!FileValidationCache.TryGetValue(fileKey, out bool valid) && !(valid = PassedBefore(fileKey)))
+        bool knownFile = FileValidationCache.TryGetValue(fileKey, out var fileVerdict);
+        if (!knownFile && !PassedBefore(fileKey))
         {
             string[] paths = spec.UseMask
                 ? new[] { backgroundPath, foregroundPath, maskPath }
@@ -266,14 +272,14 @@ internal static class LayeredCardRenderer
                     ValidateImages(images[0]!, images[1]!, spec.UseMask ? images[2] : null, spec);
                     return null;
                 },
-                error =>
+                (verdict, error) =>
                 {
-                    RecordVerdict(fileKey, error is null);
+                    RecordVerdict(fileKey, verdict);
                     if (error is not null) WarnOnce(warningKey, $"Could not load layered card {backgroundPath}: {error}");
                 });
             return null;
         }
-        if (!valid) return null;
+        if (knownFile && fileVerdict != LayerVerdict.Accepted) return null;
         TextureState[] states =
         {
             TextureCache.RequestResolved(backgroundPath, out background),
@@ -287,7 +293,7 @@ internal static class LayeredCardRenderer
             return null;
         }
         if (Admit(spec, background!, foreground!, mask, out var validationKey) is not { } textures) return null;
-        ValidationCache.Set(validationKey, true);
+        ValidationCache.Set(validationKey, LayerVerdict.Accepted);
         return textures;
     }
 
@@ -387,14 +393,14 @@ internal static class LayeredCardRenderer
     private static bool PassedBefore(string fileKey)
     {
         if (Verdicts?.HasPassed(StoredKey(fileKey)) != true) return false;
-        FileValidationCache.Set(fileKey, true);
+        FileValidationCache.Set(fileKey, LayerVerdict.Accepted);
         return true;
     }
 
-    private static void RecordVerdict(string fileKey, bool valid)
+    private static void RecordVerdict(string fileKey, LayerVerdict verdict)
     {
-        FileValidationCache.Set(fileKey, valid);
-        if (!valid || Verdicts is not { } verdicts) return;
+        FileValidationCache.Set(fileKey, verdict);
+        if (verdict != LayerVerdict.Accepted || Verdicts is not { } verdicts) return;
         verdicts.RememberPass(StoredKey(fileKey));
         // One write a few seconds after a burst of new passes, not one per card.
         if (_verdictSaveScheduled) return;

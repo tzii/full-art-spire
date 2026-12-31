@@ -108,6 +108,44 @@ internal static class GpuTextureVariants
         return available ? builder.ToString() : null;
     }
 
+    // The index hash can match an incomplete export. Check block boundaries
+    // before native decoding, so a valid original PNG can still take over.
+    internal static bool HasCompletePayload(byte[] bytes, int width, int height, Image.Format format)
+    {
+        uint Field(int offset) => System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(offset));
+        if (width <= 0 || height <= 0 || bytes.Length < 128 || !bytes.AsSpan(0, 4).SequenceEqual("DDS "u8)
+            || Field(4) != 124 || (Field(8) & 0x80000) == 0 || Field(12) != height || Field(16) != width
+            || Field(24) > 1 || Field(76) != 32 || (Field(80) & 4) == 0 || (Field(112) & 0x20fe00) != 0)
+            return false;
+        var fourCC = bytes.AsSpan(84, 4);
+        bool dx10 = fourCC.SequenceEqual("DX10"u8);
+        if (dx10 && (bytes.Length < 148 || Field(132) != 3 || (Field(136) & 4) != 0 || Field(140) != 1))
+            return false;
+        // The pack schema declares UNORM variants, without an sRGB transfer flag.
+        bool matches = format switch
+        {
+            Image.Format.Dxt1 => dx10 ? Field(128) == 71 : fourCC.SequenceEqual("DXT1"u8),
+            Image.Format.Dxt5 => dx10 ? Field(128) == 77 : fourCC.SequenceEqual("DXT5"u8),
+            Image.Format.BptcRgba => dx10 && Field(128) == 98,
+            _ => false
+        };
+        if (!matches) return false;
+        int block = format == Image.Format.Dxt1 ? 8 : 16;
+        long length = dx10 ? 148 : 128;
+        int levels = 0;
+        while (true)
+        {
+            long size = ((width + 3L) / 4) * ((height + 3L) / 4) * block;
+            if (levels == 0 && Field(20) != size) return false;
+            length += size;
+            levels++;
+            if (width == 1 && height == 1) break;
+            width = Math.Max(1, width / 2);
+            height = Math.Max(1, height / 2);
+        }
+        return levels >= 2 && Field(28) == levels && bytes.Length == length;
+    }
+
     internal static Image? TryLoad(string source)
     {
         if (!_bindings.TryGetValue(source, out var binding)) return null;
@@ -126,6 +164,7 @@ internal static class GpuTextureVariants
                     return null;
             }
             byte[] bytes = File.ReadAllBytes(binding.Path);
+            if (!HasCompletePayload(bytes, binding.Width, binding.Height, binding.Format)) return null;
             if (!Convert.ToHexString(SHA256.HashData(bytes)).Equals(binding.Sha256, StringComparison.OrdinalIgnoreCase))
                 return null;
             image = new Image();
