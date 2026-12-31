@@ -154,13 +154,13 @@ the game.
   **Validate done (2026-11-20):** `validate_pack.py` checks v2 folders, v1
   packs and whole mod folders against the runtime's rules, including GPU-only
   art (45 cards in the 0.3.4 packs). **Schema done (2026-11-20):**
-  `docs/pack.schema.json`, tested against the validator's rules. `init` and
-  `build` remain.
+  `docs/pack.schema.json`, tested against the validator's rules. **Standalone
+  packs:** `tools/pack.py` now scaffolds, checks and builds one v2 player pack.
 - Apply pack switches without a restart. **Done (2026-11-20); verified in game
   (2026-11-21) on v0.113.1 beta:** the card table is re-planned from the packs
   found at startup and cards on screen reload mid-combat (`docs/architecture.md`,
   Settings).
-- Pack-author guide.
+- [Pack-author guide](pack-format.md#build-a-player-pack) with a one-card install check.
 - Pilot: one modded character, with its author's permission.
 
 ## Phase 3 — art repo cleanup

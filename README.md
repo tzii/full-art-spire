@@ -44,6 +44,12 @@ depth border, the settings page, the language switch both ways, the
 Compendium's first load, and the Workshop update (small download, settings
 kept).
 
+## Make a standalone art pack
+
+Use [the one-card walkthrough](docs/pack-format.md#build-a-player-pack) to create,
+validate and zip a v2 pack with Python 3.12+. You need your artwork and the card's
+full `runtime_model`. Building a player pack needs no game files or .NET SDK.
+
 ## Layout
 
 ```text
@@ -52,6 +58,7 @@ src/FullArtSpire/             runtime mod (C#, Harmony, Godot shaders)
 src/FullArtSpire.Tests/       unit tests (custom runner; needs the game's DLLs)
 src/Sts2PathDiscovery.props   finds the Slay the Spire 2 install for builds
 tools/package_mod.py          assembles the mod folder and zip (stdlib Python; Pillow for --optimize-png)
+tools/pack.py                 creates, validates and zips one v2 player pack (stdlib Python)
 tools/validate_pack.py        pack and mod folder validator (stdlib Python)
 tools/compare_receipts.py     what an update makes players download (stdlib Python)
 tools/tests/                  tests for the Python tools

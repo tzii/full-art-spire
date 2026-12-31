@@ -619,11 +619,11 @@ def zip_entry(name: str) -> zipfile.ZipInfo:
     return info
 
 
-def zip_folder(stage: Path, archive: Path) -> None:
+def zip_folder(stage: Path, archive: Path, *, prefix: str = MOD_ID) -> None:
     with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as bundle:
         files = {item.relative_to(stage).as_posix(): item for item in stage.rglob("*") if item.is_file()}
         for relative in sorted(files):
-            with files[relative].open("rb") as stream, bundle.open(zip_entry(f"{MOD_ID}/{relative}"), "w") as target:
+            with files[relative].open("rb") as stream, bundle.open(zip_entry(f"{prefix}/{relative}"), "w") as target:
                 shutil.copyfileobj(stream, target, 1 << 20)
 
 
