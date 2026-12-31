@@ -207,6 +207,20 @@ class AuthorTests(unittest.TestCase):
         write_json(self.source / "another/pack.json", data)
         self.reject("single pack")
 
+    def test_informational_keys_keep_their_case_only_outside_runtime_fields(self) -> None:
+        data = self.populate()
+        data["requires"] = [None, {"mod": "sample", "reviewedBy": "artist"}]
+        card = data["cards"][0]
+        card["layer_audit"] = {"reviewedBy": "artist", "Layers": {"Foreground": "notes"}}
+        write_json(self.manifest, data)
+        self.cli("validate", str(self.source))
+        card["effects"] = {"Permission_Mask": "unexpected.png"}
+        write_json(self.manifest, data)
+        self.reject("lowercase field")
+        card["effects"] = {"audit": {"reviewedBy": "artist", "ReviewedBy": "other"}}
+        write_json(self.manifest, data)
+        self.reject("duplicate field")
+
     def test_multiple_models_can_share_one_image(self) -> None:
         data = self.populate()
         data["cards"].append({"runtime_model": "Mod.Cards.Outer+Inner", "art": ART})
@@ -367,6 +381,29 @@ class AuthorTests(unittest.TestCase):
         prefix = f"packs/{PACK_ID}/"
         self.assertEqual({name.removeprefix(prefix) for name in receipt["files"] if name.startswith(prefix)},
                          {"pack.json", ART, "README.md", "LICENSE", "docs/install.txt"})
+
+    def test_mod_keeps_qualified_documentation_and_reports_omissions(self) -> None:
+        self.populate_mod_source()
+        docs = ["LICENSE-MIT", "LICENSE-CC-BY-4.0.txt", "LICENSE-Apache-2.0", "README.fr.md", "docs/License.markdown"]
+        for path in [*docs, "docs/manual.unsupported", "README.pdf"]:
+            write(self.source / path, "author documentation")
+        warnings = io.StringIO()
+        with contextlib.redirect_stderr(warnings):
+            receipt = self.assemble_mod()
+        for path in docs:
+            self.assertIn(f"packs/{PACK_ID}/{path}", receipt["files"])
+        for path in ("docs/manual.unsupported", "README.pdf"):
+            self.assertNotIn(f"packs/{PACK_ID}/{path}", receipt["files"])
+            self.assertIn(path, warnings.getvalue())
+
+    def test_mod_never_ships_hidden_documentation_paths(self) -> None:
+        self.populate_mod_source()
+        hidden = ["docs/.env", "docs/.private/license.txt", "docs/en/.draft.md"]
+        for path in hidden:
+            write(self.source / path, "private data")
+        receipt = self.assemble_mod()
+        for path in hidden:
+            self.assertNotIn(f"packs/{PACK_ID}/{path}", receipt["files"])
 
     def test_mod_assembly_rechecks_sources_after_collection(self) -> None:
         self.populate_mod_source()

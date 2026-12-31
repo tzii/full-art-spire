@@ -635,14 +635,14 @@ LAYER_RANGES = {
 REGISTRATION_FIELDS = {"mode", "source_dimensions", "mask_dimensions", "background_dimensions"}
 V2_FIELDS = {"$schema", "format", "format_version", "id", "name", "version", "authors", "credits", "requires",
              "min_game_version", "priority", "cards"}
-CARD_FIELDS = {"runtime_model", "art", "preserve_original_layout", "layers", "effects",
-               "canonical_asset_name", "display_name", "pool",
-               # Written by the art repository's builder; informational.
-               "id", "name", "rarity", "status", "source_paths", "repo_final_png", "runtime_model_source",
-               "runtime_card_id", "layer_audit", "roster_status"}
+RUNTIME_CARD_FIELDS = {"runtime_model", "art", "preserve_original_layout", "layers", "effects",
+                       "canonical_asset_name", "display_name", "pool"}
+# The art repository's builder also records informational fields.
+CARD_FIELDS = RUNTIME_CARD_FIELDS | {"id", "name", "rarity", "status", "source_paths", "repo_final_png",
+                                    "runtime_model_source", "runtime_card_id", "layer_audit", "roster_status"}
 LAYER_FIELDS = set(LAYER_PATH_FIELDS) | {"foreground_mask_channel", "registration"} | set(LAYER_RANGES)
-EFFECT_FIELDS = set(EFFECT_PATH_FIELDS) | {"surface", "rarity_policy", "intensity", "phase_seed",
-                                           "rarity_flame", "audit"}
+RUNTIME_EFFECT_FIELDS = set(EFFECT_PATH_FIELDS) | {"surface", "rarity_policy", "intensity", "phase_seed"}
+EFFECT_FIELDS = RUNTIME_EFFECT_FIELDS | {"rarity_flame", "audit"}
 UNREADABLE = "(the runtime cannot read the pack otherwise)"
 
 

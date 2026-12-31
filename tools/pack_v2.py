@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import ntpath
 import os
+import re
 import shutil
 import sys
 from pathlib import Path, PureWindowsPath
@@ -33,12 +34,6 @@ def read_unique(path: Path) -> dict:
             if key.casefold() in seen:
                 raise ValueError(f"{path.name}: duplicate field {key!r}")
             seen.add(key.casefold())
-        # A miscapitalized Layers or Effects block would be absent from the
-        # file list in Python but active in the runtime.
-        if path.name == "pack.json":
-            for key, _ in pairs:
-                if key != key.lower():
-                    raise ValueError(f"pack.json: use lowercase field names, found {key!r}")
         return dict(pairs)
 
     def invalid(value: str) -> None:
@@ -47,18 +42,48 @@ def read_unique(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8-sig"), object_pairs_hook=unique, parse_constant=invalid)
 
 
+def check_runtime_keys(data: dict) -> None:
+    # The runtime can read e.g. Effects where the file collector expects effects.
+    # Opaque metadata such as layer_audit has its own naming conventions.
+    def check(obj: dict, fields: set[str]) -> None:
+        for key in obj:
+            if key.casefold() in fields and key != key.casefold():
+                raise ValueError(f"pack.json: use lowercase field names, found {key!r}")
+
+    check(data, validator.V2_FIELDS - {"$schema"})
+    for requirement in data.get("requires") or []:
+        if requirement is not None:
+            check(requirement, {"mod", "min_version"})
+    for card in data["cards"]:
+        check(card, validator.RUNTIME_CARD_FIELDS)
+        layers = card.get("layers") or {}
+        check(layers, validator.LAYER_FIELDS)
+        check(layers.get("registration") or {}, validator.REGISTRATION_FIELDS)
+        check(card.get("effects") or {}, validator.RUNTIME_EFFECT_FIELDS)
+
+
 def is_link(path: Path) -> bool:
     return path.is_symlink() or (os.name == "nt" and path.is_junction())
 
 
+DOC_NAMES = {"readme", "license", "licence", "copying", "authors", "credits", "notice", "changelog", "attribution"}
+DOC_EXTENSIONS = {".txt", ".md", ".markdown", ".mdown", ".rst", ".adoc", ".asciidoc", ".text"}
+
+
 def documentation(relative: Path) -> bool:
-    if relative.suffix.lower() not in ("", ".txt", ".md", ".rst"):
+    if any(part.startswith(".") for part in relative.parts):
         return False
-    if len(relative.parts) > 1:
-        return relative.parts[0].lower() == "docs"
-    return relative.stem.lower() in {
-        "readme", "license", "licence", "copying", "authors", "credits", "notice", "changelog", "attribution",
-    }
+    in_docs = len(relative.parts) > 1 and relative.parts[0].lower() == "docs"
+    stem = re.split(r"[-_.]", relative.name.lower(), maxsplit=1)[0]
+    named = len(relative.parts) == 1 and stem in DOC_NAMES
+    suffix = relative.suffix.lower()
+    # LICENSE-MIT and README.fr.md are documents, but README.exe is not.
+    versioned_license = stem in {"license", "licence"} and re.search(r"\d+\.\d+$", relative.name)
+    if (in_docs or named) and (not suffix or suffix in DOC_EXTENSIONS or versioned_license):
+        return True
+    if in_docs or named or suffix in DOC_EXTENSIONS:
+        print(f"warning: omitted documentation candidate {relative.as_posix()}", file=sys.stderr)
+    return False
 
 
 def check_tree(folder: Path) -> set[str]:
@@ -128,6 +153,7 @@ def checked_pack(folder: Path, *, quiet: bool = False, include_docs: bool = Fals
         raise ValueError(f"invalid player pack folder name: {pack_id}")
 
     data = read_unique(folder / "pack.json")
+    check_runtime_keys(data)
     for card in data["cards"]:
         check_model(card["runtime_model"])
     textures = {path for card in data["cards"] for path in validator.card_file_paths(card)}
