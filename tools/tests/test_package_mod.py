@@ -11,9 +11,12 @@ import unittest
 import zipfile
 import zlib
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import package_mod  # noqa: E402
+from test_pack import png  # noqa: E402
 
 try:
     from PIL import Image
@@ -77,7 +80,7 @@ class PackageTests(unittest.TestCase):
         pack = parent / folder
         write_json(pack / "pack.json", {"format": "full_art_pack", "format_version": 2, "id": pack_id,
                                         "name": "Test", "cards": [{"runtime_model": model, "art": "art/whip.png"}]})
-        write(pack / "art" / "whip.png", b"whip")
+        write(pack / "art" / "whip.png", png())
         write(pack / "README.txt", "credits")
         return pack
 
@@ -134,6 +137,11 @@ class PackageTests(unittest.TestCase):
         self.package(first, second)
         self.assertEqual(b"new", (self.output / "full_art_spire" / "art" / "strike.png").read_bytes())
 
+    def test_player_pack_cannot_silently_displace_a_legacy_file(self) -> None:
+        player = self.v2_folder(self.root / "player", "ironclad.pack", "ironclad.pack")
+        with self.assertRaisesRegex(package_mod.PackageError, "both a v1 file and a v2 folder"):
+            self.package(self.mod_source(), player)
+
     def test_conflicting_files_between_packs_fail(self) -> None:
         first = self.mod_source("first", art=b"one")
         second = self.root / "second"
@@ -184,6 +192,31 @@ class PackageTests(unittest.TestCase):
     def test_missing_dll_fails(self) -> None:
         with self.assertRaisesRegex(package_mod.PackageError, "build output missing"):
             package_mod.assemble([self.mod_source()], self.root / "nope.dll", None, self.output, False)
+
+    def test_failed_runtime_copy_leaves_no_output_and_can_retry(self) -> None:
+        source = self.mod_source()
+        copy = package_mod.shutil.copyfile
+
+        def fail_on_runtime(path, target):
+            if path == self.dll:
+                raise OSError("disk full")
+            return copy(path, target)
+
+        with patch.object(package_mod.shutil, "copyfile", side_effect=fail_on_runtime):
+            with self.assertRaisesRegex(OSError, "disk full"):
+                self.package(source)
+        self.assertFalse(self.output.exists())
+        self.assertEqual(1, self.package(source)["cards"])
+
+    def test_failed_zip_does_not_publish_a_partial_release(self) -> None:
+        args = ["--pack-source", str(self.mod_source()), "--dll", str(self.dll), "--output", str(self.output), "--zip"]
+        with patch.object(package_mod, "zip_folder", side_effect=OSError("disk full")), contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(1, package_mod.main(args))
+        self.assertFalse(self.output.exists())
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(0, package_mod.main(args))
+        self.assertTrue((self.output / "package-receipt.json").is_file())
+        self.assertEqual(1, len(list(self.output.glob("*.zip"))))
 
     def test_zip_is_rooted_at_the_mod_folder(self) -> None:
         self.package(self.mod_source())

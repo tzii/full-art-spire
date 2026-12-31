@@ -12,6 +12,13 @@ art repository; this repository adds the runtime and assembles the mod folder.
   `gpu-textures.audit`) or v2 pack folders (`pack.json`). A mod folder the art
   repository's packs were installed into works too. For packs of another
   mod's characters, that mod author's written permission.
+  V2 packs use the same path and image checks as `tools/pack.py`. Keep author
+  documentation in `docs/` or in root files such as `README.fr.md`, `LICENSE-MIT`
+  and `CREDITS.txt`. The mod includes these documents alongside the manifest,
+  referenced assets and GPU audit. Hidden documentation paths are excluded.
+  Check the packaging warnings for other omitted documents.
+  The output folder appears only after all requested packaging steps succeed.
+  A failed build can be retried at the same path.
 - **Versions:** set `version` in `mod/full_art_spire.json` and add the
   `CHANGELOG.md` entry; its bullets become the Workshop change note.
   `min_game_version` and the BaseLib `min_version` must match what was tested,

@@ -635,14 +635,14 @@ LAYER_RANGES = {
 REGISTRATION_FIELDS = {"mode", "source_dimensions", "mask_dimensions", "background_dimensions"}
 V2_FIELDS = {"$schema", "format", "format_version", "id", "name", "version", "authors", "credits", "requires",
              "min_game_version", "priority", "cards"}
-CARD_FIELDS = {"runtime_model", "art", "preserve_original_layout", "layers", "effects",
-               "canonical_asset_name", "display_name", "pool",
-               # Written by the art repository's builder; informational.
-               "id", "name", "rarity", "status", "source_paths", "repo_final_png", "runtime_model_source",
-               "runtime_card_id", "layer_audit", "roster_status"}
+RUNTIME_CARD_FIELDS = {"runtime_model", "art", "preserve_original_layout", "layers", "effects",
+                       "canonical_asset_name", "display_name", "pool"}
+# The art repository's builder also records informational fields.
+CARD_FIELDS = RUNTIME_CARD_FIELDS | {"id", "name", "rarity", "status", "source_paths", "repo_final_png",
+                                    "runtime_model_source", "runtime_card_id", "layer_audit", "roster_status"}
 LAYER_FIELDS = set(LAYER_PATH_FIELDS) | {"foreground_mask_channel", "registration"} | set(LAYER_RANGES)
-EFFECT_FIELDS = set(EFFECT_PATH_FIELDS) | {"surface", "rarity_policy", "intensity", "phase_seed",
-                                           "rarity_flame", "audit"}
+RUNTIME_EFFECT_FIELDS = set(EFFECT_PATH_FIELDS) | {"surface", "rarity_policy", "intensity", "phase_seed"}
+EFFECT_FIELDS = RUNTIME_EFFECT_FIELDS | {"rarity_flame", "audit"}
 UNREADABLE = "(the runtime cannot read the pack otherwise)"
 
 
@@ -1265,6 +1265,8 @@ def validate_mod_folder(folder: Path, root: Path | None, allow_missing_masks: bo
     if not packs.is_dir():
         return reports, [f"{folder} has no packs/ folder"], []
     for pack_file in sorted(packs.glob("*.pack")):
+        if not pack_file.is_file():
+            continue
         report = Report(f"packs/{pack_file.name}", "v1", f"megacrit.{pack_file.stem}")
         if not POOL_NAME_RE.fullmatch(pack_file.stem):
             add_issue(report.issues, "the file name must use lowercase a-z, 0-9 and _; the runtime skips it")
