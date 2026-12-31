@@ -1,5 +1,54 @@
 # Pack format
 
+## Build a player pack
+
+Run these commands from the repository root with Python 3.12 or newer.
+The tools need only the standard library. The game, the mod build and the
+separate artwork collection are unnecessary for this walkthrough.
+
+1. Pick your own lowercase `namespace.name`. Use the card's full .NET type
+   name. With Full Art Spire installed, hover a visible card and press F8 to
+   find `runtime_model` in `user://full_art_spire/card-reports.jsonl`.
+
+   ```sh
+   python -X utf8 tools/pack.py init demo --id example.lantern --name Lantern --author Artist --model MegaCrit.Sts2.Core.Models.Cards.KiWhip
+   ```
+
+2. Put your portrait PNG at `demo/art/card.png`. For a **synthetic test**,
+   this optional command uses Pillow to make a solid blue card in the empty
+   scaffold. Skip it if you already supplied art.
+
+   ```sh
+   python -X utf8 -c "from PIL import Image; Image.new('RGB', (512, 768), '#1883aa').save('demo/art/card.png')"
+   ```
+
+3. Edit `demo/pack.json` for more cards, one entry per unique `runtime_model`.
+   Keep paths relative and match filename case. Credit Mega Crit and the
+   artists, and obtain permission for any borrowed art before sharing.
+
+   ```sh
+   python -X utf8 tools/pack.py validate demo
+   python -X utf8 tools/pack.py build demo --output dist/lantern
+   python -X utf8 tools/validate_pack.py --pack dist/lantern/example.lantern
+   ```
+
+The build validates again and writes **`example.lantern/`** and
+**`example.lantern.zip`** into a new output directory outside your source.
+Choose a fresh directory for each build. Only the manifest, referenced PNGs
+and any matching `gpu-textures.audit` and DDS files ship. Keep one pack per
+source folder, without links. Every GPU row must belong to a card and pass
+hash, header and mipmap checks, even with a fallback PNG. DDS-only art works.
+
+**Clean install check.** Extract the ZIP into an empty
+`user://full_art_spire/packs/` directory (on Windows,
+`%APPDATA%\SlayTheSpire2\full_art_spire\packs\`). Expect
+`packs/example.lantern/pack.json` and `packs/example.lantern/art/card.png`.
+You can test extraction in a temporary directory and run `validate_pack.py --pack`
+on the extracted folder without a game. For a visual check, install BaseLib and
+Full Art Spire separately, restart the game and toggle **Lantern** under
+**Card packs** while viewing Ki Whip. Remove the test folder and restart
+when finished.
+
 ## v1 — still read (0.3.x format)
 
 Location: `<mod folder>/packs/<pool>.pack`. From 0.4.0 every such file loads as

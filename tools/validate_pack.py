@@ -818,7 +818,7 @@ def read_gpu_index(root: Path, issues: list[str], warnings: list[str]) -> GpuInd
         where = f"row {number}"
         if not isinstance(row, dict):
             return void(f"{where} is not an object")
-        if row.get("format") not in GPU_FORMATS:
+        if not isinstance(row.get("format"), str) or row["format"] not in GPU_FORMATS:
             add_issue(warnings, f"{GPU_AUDIT}: {where} has format {row.get('format')!r}, which the runtime skips")
             continue
         source, variant = row.get("source"), row.get("path")
@@ -870,12 +870,13 @@ def read_reencode_audit(root: Path, issues: list[str]) -> dict[str, dict[str, st
 class Context:
     """What one pack root shares across its cards: its files, its GPU index and which files cards use."""
 
-    def __init__(self, root: Path) -> None:
+    def __init__(self, root: Path, *, strict_gpu: bool = False) -> None:
         self.root = root
+        self.strict_gpu = strict_gpu
         self.files = Files(root)
         self.issues: list[str] = []
         self.warnings: list[str] = []
-        self.gpu = read_gpu_index(root, self.issues, self.warnings)
+        self.gpu = read_gpu_index(root, self.issues, self.issues if strict_gpu else self.warnings)
         self.reencoded = read_reencode_audit(root, self.issues)
         self.used: set[str] = set()
         self.gpu_only_art = 0
@@ -906,9 +907,9 @@ class Context:
             png_exists = png is not None
             if problem:
                 # With the PNG present the runtime falls back to it; without, the card loses its art.
-                add_issue(warnings if png_exists else issues, f"{label}: {problem}")
+                add_issue(warnings if png_exists and not self.strict_gpu else issues, f"{label}: {problem}")
             if stale:
-                add_issue(warnings, f"{label}: {stale}")
+                add_issue(issues if self.strict_gpu else warnings, f"{label}: {stale}")
 
     def check_texture(self, label: str, name: str, value: Any, issues: list[str], warnings: list[str]) -> None:
         problem = path_problem(value)
@@ -1136,10 +1137,10 @@ def read_json_object(path: Path, issues: list[str], warnings: list[str]) -> dict
     return data
 
 
-def validate_v2_pack(folder: Path, title: str | None = None) -> Report:
+def validate_v2_pack(folder: Path, title: str | None = None, *, strict_gpu: bool = False) -> Report:
     report = Report(title or folder.name, "v2")
     issues, warnings = report.issues, report.warnings
-    ctx = Context(folder)
+    ctx = Context(folder, strict_gpu=strict_gpu)
     manifest = folder / "pack.json"
     data = read_json_object(manifest, issues, warnings) if manifest.is_file() else None
     if not manifest.is_file():
@@ -1221,7 +1222,7 @@ def validate_v2_pack(folder: Path, title: str | None = None) -> Report:
     warnings[:0] = ctx.warnings
     unused = ctx.unused_files()
     if unused:
-        add_issue(warnings, f"{len(unused)} files no card uses (they still ship with the pack), e.g. {', '.join(unused[:3])}")
+        add_issue(warnings, f"{len(unused)} files no card uses, e.g. {', '.join(unused[:3])}")
     return report
 
 
