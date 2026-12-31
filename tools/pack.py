@@ -121,6 +121,8 @@ def check_layer_images(card: dict, pngs: dict[str, PngInfo], variants: dict[str,
                 raise ValueError(f"{path}: layer dimensions must be 2:3")
     if not mask and foreground in pngs and not pngs[foreground].has_alpha:
         raise ValueError(f"{foreground}: an unmasked foreground needs transparency")
+    if mask in pngs and layers.get("foreground_mask_channel") == "alpha" and not pngs[mask].has_alpha:
+        raise ValueError(f"{mask}: an alpha mask needs transparency")
 
 
 def checked_pack(folder: Path, *, quiet: bool = False) -> tuple[str, set[str]]:

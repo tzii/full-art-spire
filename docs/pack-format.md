@@ -39,7 +39,7 @@ and any matching `gpu-textures.audit` and DDS files ship. Keep one pack per
 source folder, without links. Every GPU row must belong to a card and pass
 hash, header and mipmap checks, even with a fallback PNG. DDS-only art works.
 The standalone commands check PNG checksums, compressed scanlines and layer
-dimensions. An unmasked foreground needs transparency. Preview the actual
+dimensions. Unmasked foregrounds and alpha masks need transparency. Preview the actual
 composition in game to check mask coverage, opacity and alignment.
 
 **Clean install check.** Extract the ZIP into an empty

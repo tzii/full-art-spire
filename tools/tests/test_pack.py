@@ -292,6 +292,18 @@ class AuthorTests(unittest.TestCase):
         write_json(self.manifest, data)
         self.reject("dimensions")
 
+    def test_alpha_mask_needs_a_transparency_channel(self) -> None:
+        data = self.populate()
+        layers = {"background": "layers/back.png", "foreground": ART,
+                  "foreground_mask": "layers/mask.png", "foreground_mask_channel": "alpha"}
+        data["cards"][0]["layers"] = layers
+        write_json(self.manifest, data)
+        write(self.source / layers["background"], png())
+        write(self.source / layers["foreground_mask"], png())
+        self.reject("alpha mask")
+        write(self.source / layers["foreground_mask"], png(cutout=True))
+        self.cli(*self.build_args)
+
     def test_dds_only_sources_still_need_portable_paths(self) -> None:
         data = self.populate()
         data["cards"][0]["art"] = "art/con.png"
