@@ -700,7 +700,8 @@ def dds_problem(path: Path, row: dict[str, Any]) -> str | None:
     """Checks the DDS header the way the runtime's loader will see it."""
     try:
         with path.open("rb") as stream:
-            header = stream.read(128)
+            header = stream.read(148)
+            length = stream.seek(0, 2)
     except OSError as exc:
         return f"cannot be read ({exc})"
     if len(header) < 128 or header[:4] != b"DDS ":
@@ -711,6 +712,42 @@ def dds_problem(path: Path, row: dict[str, Any]) -> str | None:
         return f"is {width}x{height}, but the index says {row.get('width')}x{row.get('height')}"
     if mipmaps < 2:
         return "has no mipmaps"
+    if not width or not height or mipmaps != max(width, height).bit_length():
+        return "has an incomplete or invalid mip chain"
+    if row.get("mip_levels", mipmaps) != mipmaps:
+        return "has a different mip count from the index"
+    if (struct.unpack_from("<I", header, 4)[0] != 124
+            or struct.unpack_from("<I", header, 76)[0] != 32
+            or not struct.unpack_from("<I", header, 80)[0] & 4
+            or struct.unpack_from("<I", header, 112)[0] & 0x20FE00
+            or struct.unpack_from("<I", header, 24)[0] > 1):
+        return "has an invalid 2D DDS header"
+    fourcc = header[84:88]
+    offset = 128
+    compression = {b"DXT1": "BC1_UNORM", b"DXT5": "BC3_UNORM"}.get(fourcc)
+    if fourcc == b"DX10":
+        if len(header) < 148:
+            return "has a truncated DX10 header"
+        dxgi, dimension, flags, count = struct.unpack_from("<4I", header, 128)
+        if dimension != 3 or flags & 4 or count != 1:
+            return "is not a single 2D texture"
+        compression = {71: "BC1_UNORM", 77: "BC3_UNORM", 98: "BC7_UNORM"}.get(dxgi)
+        offset = 148
+    if not compression or compression != row.get("format"):
+        return "has a compression format different from the index"
+    block_size = 8 if compression == "BC1_UNORM" else 16
+    linear_size = ((width + 3) // 4) * ((height + 3) // 4) * block_size
+    if (not struct.unpack_from("<I", header, 8)[0] & 0x80000
+            or struct.unpack_from("<I", header, 20)[0] != linear_size):
+        return "has an invalid DDS linear size or missing linear size flag"
+    expected = offset
+    for _ in range(mipmaps):
+        expected += ((width + 3) // 4) * ((height + 3) // 4) * block_size
+        width, height = max(1, width // 2), max(1, height // 2)
+    if length != expected:
+        return f"has an invalid mip payload length ({length} bytes, expected {expected})"
+    if row.get("bytes", length) != length:
+        return f"has {length} bytes, but the index says {row['bytes']}"
     return None
 
 

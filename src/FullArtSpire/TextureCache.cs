@@ -13,7 +13,8 @@ internal static class TextureCache
     // may retain live textures outside this bounded set after LRU eviction.
     // 96 images is about 32 layered cards, roughly 600 MB of mipmapped VRAM.
     internal const int Capacity = 96;
-    private static readonly LruCache<string, Texture2D?> Cache = new(Capacity, StringComparer.OrdinalIgnoreCase);
+    private static readonly RetryCache<string, Texture2D?> Cache =
+        new(Capacity, texture => texture is null, StringComparer.OrdinalIgnoreCase);
 
     // PNG decoding and mipmap generation run on two background threads, which
     // leaves cores for the game's own loading. Only the GPU upload in
@@ -54,6 +55,7 @@ internal static class TextureCache
     {
         internal readonly List<(string Path, Image? Image, string? Error)> Images = new();
         internal string? ValidationError;
+        internal LayerVerdict Verdict;
         public void Dispose()
         {
             foreach (var item in Images) item.Image?.Dispose();
@@ -116,7 +118,8 @@ internal static class TextureCache
     /// on their base-level images there, then delivers uncached textures and
     /// the verdict (null for valid) together on the main thread.</summary>
     /// <returns>False when background loading is unavailable.</returns>
-    internal static bool RequestSet(string key, string[] paths, Func<Image?[], string?> validate, Action<string?> verdict)
+    internal static bool RequestSet(string key, string[] paths, Func<Image?[], string?> validate,
+        Action<LayerVerdict, string?> verdict)
     {
         if (!BackgroundLoading || !EnsurePump()) return false;
         SetLoader.Request(key, () => Decode(paths, validate), (images, error) => Deliver(paths, images, error, verdict));
@@ -148,11 +151,22 @@ internal static class TextureCache
         }
         if (validate is null) return decoded;
         if (decoded.Images.FirstOrDefault(item => item.Error is not null).Error is { } failed)
+        {
             decoded.ValidationError = failed;
+            decoded.Verdict = LayerVerdict.ReadFailure;
+        }
         else
         {
-            try { decoded.ValidationError = validate(decoded.Images.Select(item => item.Image).ToArray()); }
-            catch (Exception ex) { decoded.ValidationError = ex.Message; }
+            try
+            {
+                decoded.ValidationError = validate(decoded.Images.Select(item => item.Image).ToArray());
+                decoded.Verdict = decoded.ValidationError is null ? LayerVerdict.Accepted : LayerVerdict.Rejected;
+            }
+            catch (Exception ex)
+            {
+                decoded.ValidationError = ex.Message;
+                decoded.Verdict = ex is InvalidDataException ? LayerVerdict.Rejected : LayerVerdict.ReadFailure;
+            }
         }
         // Validation reads the base level; mipmaps are added afterwards.
         foreach (var item in decoded.Images)
@@ -192,36 +206,36 @@ internal static class TextureCache
     private static void Install(string artPath, Image? image, string? error)
     {
         // A synchronous load may have filled the entry first; keep that instance.
-        if (Cache.ContainsKey(artPath)) return;
+        if (Cache.TryGetValue(artPath, out var existing) && (existing is not null || image is null)) return;
         if (image is null)
         {
-            GD.PushWarning($"[{ModId}] {error}");
-            Cache.Set(artPath, null);
+            if (Cache.Set(artPath, null)) GD.PushWarning($"[{ModId}] {error}");
             return;
         }
         try
         {
-            Cache.Set(artPath, ImageTexture.CreateFromImage(image));
+            var texture = ImageTexture.CreateFromImage(image)
+                ?? throw new InvalidDataException("Texture upload returned no image.");
+            Cache.Set(artPath, texture);
         }
         catch (Exception ex)
         {
-            GD.PushWarning($"[{ModId}] Failed to load {artPath}: {ex.Message}");
-            Cache.Set(artPath, null);
+            if (Cache.Set(artPath, null)) GD.PushWarning($"[{ModId}] Failed to load {artPath}: {ex.Message}");
         }
     }
 
-    private static void Deliver(string[] paths, DecodedImages? images, Exception? error, Action<string?>? verdict)
+    private static void Deliver(string[] paths, DecodedImages? images, Exception? error, Action<LayerVerdict, string?>? verdict)
     {
         using (images)
         {
             if (images is null)
             {
                 foreach (string path in paths) Install(path, null, $"Failed to load {path}: {error?.Message}");
-                verdict?.Invoke(error?.Message ?? "Layer images could not be decoded.");
+                verdict?.Invoke(LayerVerdict.ReadFailure, error?.Message ?? "Layer images could not be decoded.");
                 return;
             }
             foreach (var (path, image, message) in images.Images) Install(path, image, message);
-            verdict?.Invoke(images.ValidationError);
+            verdict?.Invoke(images.Verdict, images.ValidationError);
         }
     }
 
