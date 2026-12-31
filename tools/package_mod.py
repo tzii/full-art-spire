@@ -231,8 +231,12 @@ def collect_v2(folder: Path, key: str) -> Pack:
     if data.get("format") != V2_FORMAT or data.get("format_version") != V2_VERSION:
         raise PackageError(f"{manifest}: format must be {V2_FORMAT!r} with format_version {V2_VERSION}")
     pack_id = data.get("id")
-    if not isinstance(pack_id, str) or not PACK_ID_RE.match(pack_id):
+    if not isinstance(pack_id, str) or not PACK_ID_RE.fullmatch(pack_id):
         raise PackageError(f"{manifest}: invalid id {pack_id!r}")
+    # Standalone builds use their dotted id as the folder name. Older mod
+    # sources use a short undotted key instead.
+    if key != pack_id and not POOL_RE.fullmatch(key):
+        raise PackageError(f"{folder}: use the pack id or a lowercase folder name with a-z, 0-9 and _")
     cards = data.get("cards")
     if not isinstance(cards, list):
         raise PackageError(f"{manifest}: no cards list")
@@ -258,19 +262,15 @@ def collect_source(source: Path) -> list[Pack]:
     if not source.is_dir():
         raise PackageError(f"pack source is not a folder: {source}")
     if (source / "pack.json").is_file():
-        if not POOL_RE.match(source.name):
-            raise PackageError(f"{source}: a v2 pack folder name must use a-z, 0-9 and _")
         return [collect_v2(source, source.name)]
     packs_dir = source / "packs"
     if not packs_dir.is_dir():
         raise PackageError(f"{source}: neither pack.json nor a packs/ folder")
     audit = Audit.read(source)
     reencoded = read_reencode_audit(source)
-    packs = [collect_v1(source, path, audit, reencoded) for path in sorted(packs_dir.glob("*.pack"))]
+    packs = [collect_v1(source, path, audit, reencoded) for path in sorted(packs_dir.glob("*.pack")) if path.is_file()]
     for folder in sorted(path for path in packs_dir.iterdir() if path.is_dir()):
         if (folder / "pack.json").is_file():
-            if not POOL_RE.match(folder.name):
-                raise PackageError(f"{folder}: a v2 pack folder name must use a-z, 0-9 and _")
             packs.append(collect_v2(folder, folder.name))
     if not packs:
         raise PackageError(f"{source}: no packs found")
@@ -411,6 +411,8 @@ def assemble(sources: list[Path], dll: Path, version: str | None, output: Path, 
     for source in sources:
         for pack in collect_source(source.resolve()):
             if pack.key in chosen:
+                if chosen[pack.key].kind != pack.kind:
+                    raise PackageError(f"packs/{pack.key} cannot be both a v1 file and a v2 folder")
                 print(f"note: {pack.key} from {source} replaces the copy from {chosen[pack.key].source_root}")
             chosen[pack.key] = pack
     ids: dict[str, str] = {}

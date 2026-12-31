@@ -27,13 +27,17 @@ PACK_ID = "example.lantern"
 ART = "art/card.png"
 
 
-def png() -> bytes:
-    """A synthetic 64x96 portrait, independent of Pillow and the game."""
-    def chunk(kind: bytes, data: bytes) -> bytes:
-        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+def chunk(kind: bytes, data: bytes) -> bytes:
+    return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
 
-    header = struct.pack(">IIBBBBB", 64, 96, 8, 2, 0, 0, 0)
-    pixels = (b"\0" + b"\x18\x83\xaa" * 64) * 96
+
+def png(width: int = 64, height: int = 96, *, cutout: bool = False) -> bytes:
+    """A synthetic portrait, independent of Pillow and the game."""
+    header = struct.pack(">IIBBBBB", width, height, 8, 6 if cutout else 2, 0, 0, 0)
+    if cutout:
+        pixels = (b"\0" + b"\x18\x83\xaa\xff" * (width - 1) + bytes(4)) * height
+    else:
+        pixels = (b"\0" + b"\x18\x83\xaa" * width) * height
     return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header)
             + chunk(b"IDAT", zlib.compress(pixels)) + chunk(b"IEND", b""))
 
@@ -100,12 +104,26 @@ class AuthorTests(unittest.TestCase):
             archive.extractall(player)
         for folder in (player / PACK_ID, self.output / PACK_ID):
             run("validate_pack.py", "--pack", str(folder))
+            self.assertEqual(PACK_ID, pack.package_mod.collect_source(folder)[0].pack_id)
             self.assertEqual(png(), (folder / ART).read_bytes())
             self.assertEqual(self.manifest.read_bytes(), (folder / "pack.json").read_bytes())
         os.utime(self.source / ART, (1000, 1000))
         other = self.root / "other"
         run("pack.py", "build", str(self.source), "--output", str(other))
         self.assertEqual(self.zip.read_bytes(), (other / self.zip.name).read_bytes())
+
+    def test_pack_suffix_directory_is_not_a_legacy_file(self) -> None:
+        data = self.populate()
+        data["id"] = "example.pack"
+        write_json(self.manifest, data)
+        self.cli(*self.build_args)
+        mod = self.root / "mod"
+        with zipfile.ZipFile(self.output / "example.pack.zip") as archive:
+            archive.extractall(mod / "packs")
+        reports, issues, _ = validate_pack.validate_mod_folder(mod, None, False, False)
+        self.assertEqual([], issues)
+        self.assertEqual(["v2"], [report.kind for report in reports])
+        self.assertEqual(["v2"], [entry.kind for entry in pack.package_mod.collect_source(mod)])
 
     def test_scaffold_matches_schema(self) -> None:
         data = self.populate()
@@ -141,6 +159,29 @@ class AuthorTests(unittest.TestCase):
         self.cli(*self.build_args, error="already exists")
         self.assertEqual(before, self.zip.read_bytes())
         self.assertEqual(png(), (self.source / ART).read_bytes())
+
+    def test_scaffolding_does_not_replace_a_manifest_that_appears_during_init(self) -> None:
+        mkdir = Path.mkdir
+
+        def create_manifest(directory, *args, **kwargs):
+            mkdir(directory, *args, **kwargs)
+            if directory == self.source / "art":
+                self.manifest.write_bytes(b"author's work")
+
+        with patch.object(Path, "mkdir", create_manifest):
+            self.cli(*self.init_args, error="pack.json")
+        self.assertEqual(self.manifest.read_bytes(), b"author's work")
+
+    @unittest.skipIf(os.name == "nt", "requires case-sensitive source directories")
+    def test_file_cannot_double_as_directory_on_windows(self) -> None:
+        data = self.populate()
+        nested = "ART/Card.PNG/layer.png"
+        data["cards"].append({"runtime_model": "Other.Example", "art": nested})
+        write_json(self.manifest, data)
+        if (self.source / "ART/Card.PNG").exists():
+            self.skipTest("requires a case-sensitive file system")
+        write(self.source / nested, png())
+        self.reject("collide")
 
     def test_bad_manifest_and_duplicate_identities(self) -> None:
         data = self.populate()
@@ -196,17 +237,69 @@ class AuthorTests(unittest.TestCase):
         write(self.source / "effects/mask.png", b"not an image")
         self.reject("expected a PNG")
         write(self.source / "effects/mask.png", png())
+        self.reject("unmasked foreground")
+        write(self.source / ART, png(cutout=True))
         self.cli(*self.build_args)
         with zipfile.ZipFile(self.zip) as archive:
             self.assertEqual(sorted(f"{PACK_ID}/{path}" for path in
                                     (ART, "pack.json", "layers/background.png", "effects/mask.png")),
                              archive.namelist())
 
-    def test_link_escape_rejected_before_validation(self) -> None:
+    def test_bad_png_payloads_are_never_published(self) -> None:
         self.populate()
-        outside = self.root / "outside"
-        art = self.source / "art"
-        art.rename(outside)
+        good = png()
+        header = good[:33]
+        end = chunk(b"IEND", b"")
+        for reason, bad in [
+            ("truncated IHDR", good[:17]),
+            ("corrupt checksum", good[:46] + bytes([good[46] ^ 1]) + good[47:]),
+            ("truncated IEND", good[:-2]),
+            ("invalid deflate", header + chunk(b"IDAT", b"not compressed") + end),
+            ("missing scanlines", header + chunk(b"IDAT", zlib.compress(bytes(193))) + end),
+            ("invalid filter", header + chunk(b"IDAT", zlib.compress((b"\x05" + bytes(192)) * 96)) + end),
+        ]:
+            with self.subTest(reason=reason):
+                write(self.source / ART, bad)
+                self.reject("expected a PNG")
+
+    def test_interlaced_indexed_png_with_split_image_data(self) -> None:
+        self.populate()
+        # A 64x96 one-bit image. Each Adam7 pass pads the end of each row.
+        passes = [(8, 12), (8, 12), (16, 12), (16, 24), (32, 24), (32, 48), (64, 48)]
+        compressed = zlib.compress(b"".join(bytes((w // 8 + 1) * h) for w, h in passes))
+        payload = (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 64, 96, 1, 3, 0, 0, 1))
+                   + chunk(b"PLTE", b"\x01\x02\x03\x04\x05\x06") + chunk(b"tRNS", bytes([255, 0]))
+                   + chunk(b"IDAT", compressed[:7]) + chunk(b"IDAT", compressed[7:]) + chunk(b"IEND", b""))
+        write(self.source / ART, payload)
+        self.cli(*self.build_args)
+        self.assertEqual(payload, (self.output / PACK_ID / ART).read_bytes())
+
+    def test_large_png_crosses_inflater_buffer_boundaries(self) -> None:
+        self.populate()
+        write(self.source / ART, png(512, 768))
+        self.cli(*self.build_args)
+
+    def test_layer_dimensions_must_match_the_runtime(self) -> None:
+        data = self.populate()
+        layers = {"background": "layers/back.png", "foreground": ART, "foreground_mask": "layers/mask.png"}
+        data["cards"][0]["layers"] = layers
+        write_json(self.manifest, data)
+        write(self.source / layers["background"], png(128, 192))
+        write(self.source / layers["foreground_mask"], png())
+        self.reject("dimensions")
+        layers["registration"] = dict(mode="normalized_source_uv", source_dimensions=[64, 96],
+                                      mask_dimensions=[64, 96], background_dimensions=[64, 96])
+        write_json(self.manifest, data)
+        self.reject("dimensions")
+
+    def test_dds_only_sources_still_need_portable_paths(self) -> None:
+        data = self.populate()
+        data["cards"][0]["art"] = "art/con.png"
+        write_json(self.manifest, data)
+        self.gpu(dds(), source="art/con.png")
+        self.reject("unsafe path")
+
+    def link_directory(self, art: Path, outside: Path) -> None:
         try:
             art.symlink_to(outside, target_is_directory=True)
         except OSError as error:
@@ -217,8 +310,33 @@ class AuthorTests(unittest.TestCase):
                             "New-Item -ItemType Junction -Path $env:LINK -Target $env:TARGET -ErrorAction Stop"],
                            env={**os.environ, "LINK": str(art), "TARGET": str(outside)}, check=True,
                            capture_output=True)
+
+    def test_link_escape_rejected_before_validation(self) -> None:
+        self.populate()
+        outside = self.root / "outside"
+        art = self.source / "art"
+        art.rename(outside)
+        self.link_directory(art, outside)
         with patch.object(validate_pack, "validate_v2_pack", side_effect=AssertionError("read outside pack")):
             self.reject("links are not allowed")
+
+    def test_redirected_source_after_validation_is_not_copied(self) -> None:
+        self.populate()
+        outside = self.root / "outside"
+        write(outside / "card.png", png(128, 192))
+        check = pack.checked_pack
+
+        def redirect_after_check(folder: Path, *, quiet=False):
+            result = check(folder, quiet=quiet)
+            if folder == self.source:
+                art = self.source / "art"
+                art.rename(self.source / "old")
+                self.link_directory(art, outside)
+            return result
+
+        with patch.object(pack, "checked_pack", side_effect=redirect_after_check):
+            self.cli(*self.build_args, error="outside")
+        self.assertFalse(self.output.exists())
 
     def test_gpu_only_art_round_trip(self) -> None:
         self.populate()
@@ -259,14 +377,14 @@ class AuthorTests(unittest.TestCase):
     def test_changed_dds_during_copy_leaves_no_output(self) -> None:
         self.populate()
         self.gpu(dds())
-        copy = pack.shutil.copyfile
+        copy = pack.copy_asset
 
         def copy_with_change(source: Path, target: Path) -> None:
             copy(source, target)
             if target.suffix == ".dds":
                 target.write_bytes(dds()[:-1])
 
-        with patch.object(pack.shutil, "copyfile", side_effect=copy_with_change):
+        with patch.object(pack, "copy_asset", side_effect=copy_with_change):
             self.cli(*self.build_args, error="does not match its sha256")
         self.assertFalse(self.output.exists())
 

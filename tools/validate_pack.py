@@ -1265,6 +1265,8 @@ def validate_mod_folder(folder: Path, root: Path | None, allow_missing_masks: bo
     if not packs.is_dir():
         return reports, [f"{folder} has no packs/ folder"], []
     for pack_file in sorted(packs.glob("*.pack")):
+        if not pack_file.is_file():
+            continue
         report = Report(f"packs/{pack_file.name}", "v1", f"megacrit.{pack_file.stem}")
         if not POOL_NAME_RE.fullmatch(pack_file.stem):
             add_issue(report.issues, "the file name must use lowercase a-z, 0-9 and _; the runtime skips it")

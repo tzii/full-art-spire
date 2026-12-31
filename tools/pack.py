@@ -12,6 +12,7 @@ from pathlib import Path, PureWindowsPath
 
 import package_mod
 import validate_pack as validator
+from pack_png import PngInfo, read_png
 
 
 SCHEMA = Path(__file__).resolve().parents[1] / "docs" / "pack.schema.json"
@@ -50,8 +51,8 @@ def init_pack(folder: Path, pack_id: str, model: str, name: str | None, author: 
     package_mod.guard_output(folder)
     folder.mkdir(parents=True)
     (folder / "art").mkdir()
-    (folder / "pack.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n",
-                                      encoding="utf-8", newline="\n")
+    with (folder / "pack.json").open("x", encoding="utf-8", newline="\n") as stream:
+        stream.write(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
     print(f"Created {folder / 'pack.json'}. Add your PNG at {folder / 'art/card.png'}.")
 
 
@@ -93,6 +94,35 @@ def check_tree(folder: Path) -> None:
                 raise ValueError(f"expected a single pack, found another manifest at {path}")
 
 
+def check_layer_images(card: dict, pngs: dict[str, PngInfo], variants: dict[str, tuple[int, int]]) -> None:
+    """Mirror LayeredCardRenderer's canvas checks for every available representation."""
+    layers = card.get("layers")
+    if not layers:
+        return
+    mask = layers.get("foreground_mask")
+    foreground = layers["foreground"]
+    declared = layers.get("registration")
+    expected = None
+    for path, key in ((foreground, "source_dimensions"), (layers["background"], "background_dimensions"),
+                      (mask, "mask_dimensions")):
+        if not path:
+            continue
+        if declared:
+            expected = tuple(declared[key])
+        sizes = {pngs[path].size} if path in pngs else set()
+        if path in variants:
+            sizes.add(variants[path])
+        for width, height in sizes:
+            if expected is None:
+                expected = (width, height)
+            if (width, height) != expected or not validator.valid_canvas(width, height):
+                raise ValueError(f"{path}: layer dimensions {width}x{height} do not match the required canvas")
+            if width * 3 != height * 2 and (not mask or (path == foreground and foreground != card["art"])):
+                raise ValueError(f"{path}: layer dimensions must be 2:3")
+    if not mask and foreground in pngs and not pngs[foreground].has_alpha:
+        raise ValueError(f"{foreground}: an unmasked foreground needs transparency")
+
+
 def checked_pack(folder: Path, *, quiet: bool = False) -> tuple[str, set[str]]:
     check_tree(folder)
     report = validator.validate_v2_pack(folder, strict_gpu=True)
@@ -109,7 +139,7 @@ def checked_pack(folder: Path, *, quiet: bool = False) -> tuple[str, set[str]]:
         check_model(card["runtime_model"])
     textures = {path for card in data["cards"] for path in validator.card_file_paths(card)}
     files = {"pack.json"}
-    variants = set()
+    variants = {}
     if (folder / validator.GPU_AUDIT).is_file():
         audit = read_unique(folder / validator.GPU_AUDIT)
         files.add(validator.GPU_AUDIT)
@@ -119,26 +149,32 @@ def checked_pack(folder: Path, *, quiet: bool = False) -> tuple[str, set[str]]:
             if not row["path"].lower().endswith(".dds"):
                 raise ValueError(f"GPU variant must be a .dds file: {row['path']}")
             files.add(row["path"])
-            variants.add(row["source"])
+            variants[row["source"]] = (row["width"], row["height"])
 
     # Require the spelling on disk even on case-insensitive development machines.
     lookup = validator.Files(folder)
+    pngs = {}
+    # Logical DDS-only source names also go through the runtime's path resolver.
+    paths = files | textures
+    folded = {path.casefold() for path in paths}
+    for relative in sorted(paths):
+        if (validator.path_problem(relative, png=False) or any(reserved(part) for part in relative.split("/"))):
+            raise ValueError(f"unsafe path: {relative}")
+        if len(folded) != len(paths) or any(parent.as_posix().casefold() in folded for parent in Path(relative).parents):
+            raise ValueError("pack paths collide on a case-insensitive file system")
     for relative in sorted(textures):
         path, exact = lookup.find(relative)
         if path is None and relative in variants:
             continue  # DDS-only art
         if path is None or not exact:
             raise ValueError(f"missing PNG or letter case mismatch: {relative}")
-        header = package_mod.png_header(path.read_bytes())
-        if not header or not {b"IDAT", b"IEND"} <= header[-1]:
-            raise ValueError(f"expected a PNG image: {relative}")
+        pngs[relative] = read_png(path)
         files.add(relative)
-    if len({path.casefold() for path in files}) != len(files):
-        raise ValueError("pack paths collide on a case-insensitive file system")
+    for card in data["cards"]:
+        check_layer_images(card, pngs, variants)
     for relative in sorted(files):
-        if (validator.path_problem(relative, png=False) or not lookup.find(relative)[1]
-                or any(reserved(part) for part in relative.split("/"))):
-            raise ValueError(f"unsafe path or letter case mismatch: {relative}")
+        if not lookup.find(relative)[1]:
+            raise ValueError(f"letter case mismatch: {relative}")
     if not quiet:
         for warning in report.warnings:
             print(f"warning: {warning}", file=sys.stderr)
@@ -146,7 +182,22 @@ def checked_pack(folder: Path, *, quiet: bool = False) -> tuple[str, set[str]]:
     return pack_id, files
 
 
+def copy_asset(source: Path, target: Path) -> None:
+    # A directory can be redirected after the first tree walk. Check the path
+    # and the opened file, then copy from that handle without reopening it.
+    resolved = source.resolve(strict=True)
+    if resolved != source:
+        raise ValueError(f"asset points outside the checked tree or through a link: {source}")
+    with source.open("rb") as stream:
+        if (source.resolve(strict=True) != resolved
+                or not os.path.samestat(os.fstat(stream.fileno()), source.lstat())):
+            raise ValueError(f"asset changed while opening it: {source}")
+        with target.open("xb") as destination:
+            shutil.copyfileobj(stream, destination)
+
+
 def build_pack(folder: Path, output: Path) -> None:
+    folder, output = folder.resolve(strict=True), output.resolve()
     if output.is_relative_to(folder):
         raise ValueError("choose an output directory outside the source pack")
     package_mod.guard_output(output)
@@ -159,7 +210,7 @@ def build_pack(folder: Path, output: Path) -> None:
         for relative in sorted(files):
             target = pack / relative
             target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(folder / relative, target)
+            copy_asset(folder / relative, target)
         # Check the copied files as an independent pack. An artist may still be
         # exporting textures while the build is copying them.
         if checked_pack(pack, quiet=True) != (pack_id, files):
@@ -191,7 +242,7 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "validate":
             checked_pack(folder)
         else:
-            build_pack(folder, args.output.resolve())
+            build_pack(folder, args.output)
     except (OSError, ValueError, package_mod.PackageError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1

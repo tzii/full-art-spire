@@ -134,6 +134,11 @@ class PackageTests(unittest.TestCase):
         self.package(first, second)
         self.assertEqual(b"new", (self.output / "full_art_spire" / "art" / "strike.png").read_bytes())
 
+    def test_player_pack_cannot_silently_displace_a_legacy_file(self) -> None:
+        player = self.v2_folder(self.root / "player", "ironclad.pack", "ironclad.pack")
+        with self.assertRaisesRegex(package_mod.PackageError, "both a v1 file and a v2 folder"):
+            self.package(self.mod_source(), player)
+
     def test_conflicting_files_between_packs_fail(self) -> None:
         first = self.mod_source("first", art=b"one")
         second = self.root / "second"
